@@ -1,16 +1,16 @@
-/* Service worker: la app abre sin conexión y avisa cuando hay una versión nueva.
-   La versión se cambia SOLO en version.js. Subí version.js (y index.html / sw.js si los tocaste) y, al abrir la app, aparece el aviso «Actualizar».
-   Los datos del gimnasio NO están acá: viven en el navegador (localStorage) y una actualización no los toca. */
+/* Service worker: hace que la app abra sin conexión y avisa cuando hay una versión nueva.
+   La versión se cambia solo en version.js. Subí version.js (y index.html o sw.js si los tocaste) y, al abrir la app, aparece el aviso «Actualizar».
+   Los datos del gimnasio no están acá: se guardan en el navegador y una actualización no los toca. */
 try { importScripts("version.js"); } catch (e) {}                 // define self.APP_VERSION
 const VERSION = self.APP_VERSION || "sin-version";
-const PREF = "gym-gestion-";                                      // todas las cachés de ESTA app empiezan así
+const PREF = "gym-gestion-";                                      // todas las cachés de esta app empiezan así
 const V = PREF + "v" + VERSION;
 const BASE = (() => { try { return new URL("./", self.location.href).pathname; } catch (e) { return "/"; } })();
 const SHELL = ["./", "./version.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
-const fresco = u => /\/(index\.html|version\.js)?$/.test(u.pathname);   // la página y version.js: siempre internet primero
+const fresco = u => /\/(index\.html|version\.js)?$/.test(u.pathname);   // la página y version.js: primero se prueba con internet
 
 self.addEventListener("install", e => {
-  // sin skipWaiting: la versión nueva espera a que toques «Actualizar» en la app
+  // sin skipWaiting: la versión nueva espera a que se toque «Actualizar» en la app
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"})))));
 });
 self.addEventListener("activate", e => {
@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
   if (r.mode === "navigate" || fresco(u)) {
     const clave = r.mode === "navigate" ? "./" : r;
     const red = fetch(new Request(r, {cache: "no-cache"})).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(clave, cp)); } return res; });
-    const lenta = new Promise(ok => setTimeout(() => ok(null), 1500));   // señal mala: a los 1,5 s se abre con la copia guardada
+    const lenta = new Promise(ok => setTimeout(() => ok(null), 1500));   // si la señal es mala, a los 1,5 segundos se abre con la copia guardada
     e.waitUntil(red.catch(() => {}));
     e.respondWith(Promise.race([red.catch(() => null), lenta]).then(res => res || caches.match(clave, {cacheName: V}).then(hit => hit || red)));
     return;
