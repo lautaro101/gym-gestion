@@ -5,7 +5,7 @@ App web de un solo archivo (sin build, sin servidor) para la dueña del gimnasio
 1. Subí el contenido de esta carpeta a la raíz de un repositorio de GitHub (`index.html` tiene que quedar en la raíz).
 2. En Cloudflare: Workers y Pages → Crear → Pages → Conectar con Git → elegí el repositorio.
 3. Framework: ninguno. Comando de build: vacío. Directorio de salida: `/` (la raíz).
-4. Cada `git push` a la rama principal publica la versión nueva. Si cambiás el código y querés que el celu baje la versión sí o sí, subí el número `VERSION` de `sw.js`.
+4. Cada `git push` a la rama principal publica la versión nueva. Para que la dueña la reciba: cambiá `APP_VERSION` y escribí las novedades en `version.js`. Al abrir la app le aparece «Hay una versión nueva» con el botón «Actualizar» (sus datos no se tocan) y, después, una tarjeta «Novedades».
 
 ## Antes de cargar datos
 - **Elegí el dominio definitivo antes de empezar** (el de `*.pages.dev` o uno propio). Los datos se guardan por dirección: si después cambia, la app aparece vacía y hay que restaurar una copia.

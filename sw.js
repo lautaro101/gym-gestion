@@ -1,9 +1,32 @@
-/* Service worker: la app abre sin conexión. Primero pide la versión nueva a la red y, si no hay internet, usa la guardada.
-   Para forzar que todos bajen una versión nueva, cambiá VERSION. Los datos del gimnasio NO están acá: viven en el navegador (localStorage). */
-const VERSION = "gym-v1", ARCHIVOS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener("fetch", e => {
-  const r = e.request; if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(VERSION).then(x => x.put(r, c)); } return res; }).catch(() => caches.match(r).then(m => m || caches.match("index.html"))));
+/* Service worker: la app abre sin conexión y avisa cuando hay una versión nueva.
+   La versión se cambia SOLO en version.js. Subí version.js (y index.html / sw.js si los tocaste) y, al abrir la app, aparece el aviso «Actualizar».
+   Los datos del gimnasio NO están acá: viven en el navegador (localStorage) y una actualización no los toca. */
+try { importScripts("version.js"); } catch (e) {}                 // define self.APP_VERSION
+const VERSION = self.APP_VERSION || "sin-version";
+const PREF = "gym-gestion-";                                      // todas las cachés de ESTA app empiezan así
+const V = PREF + "v" + VERSION;
+const BASE = (() => { try { return new URL("./", self.location.href).pathname; } catch (e) { return "/"; } })();
+const SHELL = ["./", "./version.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const fresco = u => /\/(index\.html|version\.js)?$/.test(u.pathname);   // la página y version.js: siempre internet primero
+
+self.addEventListener("install", e => {
+  // sin skipWaiting: la versión nueva espera a que toques «Actualizar» en la app
+  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"})))));
 });
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREF) && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", e => {
+  const r = e.request; if (r.method !== "GET") return;
+  const u = new URL(r.url); if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
+  if (r.mode === "navigate" || fresco(u)) {
+    const clave = r.mode === "navigate" ? "./" : r;
+    const red = fetch(new Request(r, {cache: "no-cache"})).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(clave, cp)); } return res; });
+    const lenta = new Promise(ok => setTimeout(() => ok(null), 1500));   // señal mala: a los 1,5 s se abre con la copia guardada
+    e.waitUntil(red.catch(() => {}));
+    e.respondWith(Promise.race([red.catch(() => null), lenta]).then(res => res || caches.match(clave, {cacheName: V}).then(hit => hit || red)));
+    return;
+  }
+  e.respondWith(caches.match(r, {cacheName: V}).then(hit => hit || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })));
+});
+self.addEventListener("message", e => { if (e.data && e.data.tipo === "actualizar") self.skipWaiting(); });   // botón «Actualizar» de la app
