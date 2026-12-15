@@ -34,6 +34,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.45 var(--
 #top .ic{flex:none;width:36px;height:36px;border-radius:11px;background:var(--fill);display:grid;place-items:center;font-size:1.1rem;letter-spacing:0}
 #top .tt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top .ay{margin-left:auto;flex:none;letter-spacing:0}#top .ay.on{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+#top .sy{margin-left:auto;flex:none;letter-spacing:0;font-size:.8rem}#top .sy+.ay{margin-left:0}#top .sy[data-e=ok]{color:var(--ok)}#top .sy[data-e=pend],#top .sy[data-e=act]{color:var(--warn)}#top .sy[data-e=off]{color:var(--bad)}
 #app{max-width:680px;margin:0 auto;padding:16px 16px 0}
 #app.nueva>*{animation:subir .32s cubic-bezier(.2,.7,.2,1) both}#app.nueva>*:nth-child(2){animation-delay:.04s}#app.nueva>*:nth-child(3){animation-delay:.08s}#app.nueva>*:nth-child(n+4){animation-delay:.12s}
 @keyframes subir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -208,7 +209,7 @@ body{padding:0 0 40px var(--sw)}
 }
 
 .bd{font-size:.76rem;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}.hero .pie{opacity:.88;font-size:.86rem;margin:10px 0 0}.fila-b select{flex:1;min-width:140px;margin:0}.gtab td,.gtab th{padding:8px 4px}#upd{position:fixed;top:calc(var(--hh) + env(safe-area-inset-top));left:0;right:0;z-index:6;background:var(--warn-bg);color:var(--warn);padding:8px 16px;display:flex;gap:10px;align-items:center;font-size:.9rem}#upd[hidden]{display:none}#upd span{flex:1}#upd button{min-height:36px;background:transparent;color:inherit;border-color:currentColor}#err{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:9;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:.9rem}#err[hidden]{display:none}#err span{flex:1}#err button{min-height:36px;background:transparent;color:inherit;border-color:currentColor}</style></head>
-<body><header id="top"><span class="tt">Gestión del gimnasio</span><button id="ayudaB" class="chip ay" aria-label="Abrir la ayuda">Ayuda</button></header>
+<body><header id="top"><span class="tt">Gestión del gimnasio</span><button id="syB" class="chip sy" hidden aria-label="Estado de la sincronización con la nube">Nube</button><button id="ayudaB" class="chip ay" aria-label="Abrir la ayuda">Ayuda</button></header>
 <div id="upd" hidden><span>Hay una versión nueva.</span><button id="updB">Actualizar</button></div>
 <div id="err" hidden role="alert"><span></span><button id="errB">Descargar copia</button></div>
 <main id="app"><p class="vacio">Cargando…</p></main>
@@ -249,7 +250,7 @@ const cargar=async()=>{try{let x=null;
 const guardarDB=reint=>{try{const t=idb.transaction(ST,"readwrite");t.objectStore(ST).put(D,CLAVE);   // put guarda una copia de D en este momento
   t.oncomplete=()=>avisoErr("");t.onerror=t.onabort=()=>avisoErr(MSG_GUARDAR)}
  catch(e){if(!reint&&e&&e.name==="InvalidStateError")abrirDB().then(d=>{idb=d;guardarDB(1)},()=>avisoErr(MSG_GUARDAR));else avisoErr(MSG_GUARDAR)}};   // Safari cierra la conexión cuando la app queda en segundo plano: se vuelve a abrir y se reintenta
-const save=()=>{if(bloqueado)return;
+const save=()=>{if(bloqueado)return;marcarSync();
  if(modoLS){try{localStorage.setItem(K,JSON.stringify(D));avisoErr("")}catch(e){avisoErr(MSG_GUARDAR)}return}
  guardarDB(0)};
 const $=n=>"$ "+Math.round(n).toLocaleString("es-AR");
@@ -671,7 +672,62 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
  else if(a==="alta"&&v("n")){D.socios.push({id:uid(),n:v("n").slice(0,60),tel:v("tel").slice(0,30),plan:v("plan"),alta:ymd(),ven:okF(v("ven"))?v("ven"):"",baja:""});save()}
  else if(a==="nplan"&&v("n")){D.planes.push({id:uid(),n:v("n").slice(0,40),p:0,d:30});save()}
  render()}});
-cargar().then(render)})();
+
+/* ===== Sincronización con la nube (Cloudflare D1) =====
+   Cada celular sigue guardando en su IndexedDB. Al abrir la app y después de cada cambio se sincroniza con la nube.
+   Si no hay internet, los cambios quedan «Pendientes» y se suben solos al volver la señal.
+   Gana el último que sube. Si este dispositivo y la nube cambiaron a la vez, la app pregunta qué datos conservar. */
+var SY_URL="api/sync",syRev=0,syOn=true,syOcup=false,syCamb=0,syTimer=0;
+function syGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function sySet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+function syPint(e,t){const b=document.getElementById("syB");if(!b)return;b.hidden=false;b.dataset.e=e;b.textContent=t}
+function syHayDatos(){return D.socios.length>0||D.pagos.length>0||D.asis.length>0}
+function syGuardarLocal(){if(modoLS){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}else if(idb)guardarDB(0)}
+function marcarSync(){if(!syOn)return;syCamb++;sySet("gym_sucio","1");syPint("pend","Pendiente");clearTimeout(syTimer);syTimer=setTimeout(syncAhora,1500)}
+function syAdoptar(j){D=Object.assign(D0(),j.data||{});if(!D.planes.length)D.planes=[{id:uid(),n:"Mensual",p:0,d:30},{id:uid(),n:"Trimestral",p:0,d:90}];
+ syRev=j.rev;sySet("gym_rev",String(j.rev));sySet("gym_sucio",null);syGuardarLocal();
+ const f=document.activeElement;if(!f||!/INPUT|TEXTAREA|SELECT/.test(f.tagName))render()}
+async function syPush(base){const n=syCamb;
+ const r=await fetch(SY_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({base:base,data:D})});
+ if(r.status===409)return "conflicto";
+ if(r.status===413){syPint("off","Muy grande");alert("Los datos ya son demasiado grandes para la nube. En Ajustes resumí los entrenamientos viejos.");return "error"}
+ if(!r.ok)return "error";
+ const j=await r.json();syRev=j.rev;sySet("gym_rev",String(j.rev));
+ if(n===syCamb)sySet("gym_sucio",null);else{clearTimeout(syTimer);syTimer=setTimeout(syncAhora,1500)}   // hubo cambios mientras se subía
+ return "ok"}
+async function syncAhora(){
+ if(!syOn||bloqueado||syOcup)return;
+ syOcup=true;clearTimeout(syTimer);syPint("act","Sincronizando…");
+ try{
+  const r=await fetch(SY_URL,{cache:"no-store"});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!j||r.status===404){syOn=false;const b=document.getElementById("syB");if(b)b.hidden=true;return}   // este sitio no tiene la nube configurada
+  if(j.error==="sin_db"){syPint("off","Nube sin configurar");return}
+  if(r.status===401){syPint("off","Sin acceso");return}
+  if(!r.ok){syPint("off","Error de nube");return}
+  const sucio=syGet("gym_sucio")==="1",nunca=syRev===0;
+  let res="ok";
+  if(j.rev===0){res=await syPush(0)}   // la nube está vacía: se suben los datos de este dispositivo
+  else if(j.rev===syRev){if(sucio)res=await syPush(j.rev)}
+  else if(!sucio&&!(nunca&&syHayDatos())){syAdoptar(j)}   // la nube tiene cambios y acá no hay nada sin subir
+  else{   // los dos tienen cosas distintas
+   if(confirm("Este dispositivo y la nube tienen datos distintos.\n\nAceptar: usar los datos de la nube (se reemplazan los de este dispositivo).\nCancelar: otras opciones.")){syAdoptar(j)}
+   else if(confirm("¿Subir los datos de este dispositivo a la nube?\n\nSe reemplazan los datos que hay en la nube. Los otros dispositivos los van a tomar al abrir la app.\n\nAceptar: subir los de este dispositivo.\nCancelar: no hacer nada por ahora.")){res=await syPush(j.rev)}
+   else{syPint("pend","Sin sincronizar");return}
+  }
+  if(res==="conflicto"){syOcup=false;return syncAhora()}   // alguien subió justo antes: se vuelve a comparar
+  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado")}
+  else syPint("off","Sin conexión")
+ }catch(e){syPint("off","Sin conexión")}
+ finally{syOcup=false}}
+function syIniciar(){syRev=+syGet("gym_rev")||0;
+ document.getElementById("syB").addEventListener("click",syncAhora);
+ if(syGet("gym_sucio")==="1")syPint("pend","Pendiente");
+ addEventListener("online",syncAhora);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncAhora()});
+ setInterval(()=>{if(!document.hidden&&syGet("gym_sucio")!=="1")syncAhora()},60000);
+ syncAhora()}
+cargar().then(()=>{render();syIniciar()})})();
 </script><script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   var teniaSW = !!navigator.serviceWorker.controller, recargado = false;

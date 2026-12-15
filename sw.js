@@ -19,6 +19,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url); if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
+  if (u.pathname.startsWith(BASE + "api/")) return;   // la sincronización con la nube nunca se guarda en caché
   if (r.mode === "navigate" || fresco(u)) {
     const clave = r.mode === "navigate" ? "./" : r;
     const red = fetch(new Request(r, {cache: "no-cache"})).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(clave, cp)); } return res; });

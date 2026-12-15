@@ -10,3 +10,7 @@ Si el navegador bloquea las ventanas emergentes, tenés que permitirlas para est
 ## Ayuda dentro de la app
 
 Arriba a la derecha hay un botón "Ayuda" con los pasos para las tareas de todos los días (cargar socios, cobrar, avisar por WhatsApp, armar rutinas, hacer copias de seguridad y actualizar). Los textos están en la lista `AYUDA` de `index.html`, por si querés cambiarlos.
+
+## Nube (Cloudflare)
+
+La app se sincroniza con una base D1 por medio de `functions/api/sync.js`. Los pasos para activarla están en `INSTRUCCIONES-NUBE.md`.
