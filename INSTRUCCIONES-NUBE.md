@@ -27,3 +27,7 @@ Sin esto, cualquiera que tenga el link podría ver y cambiar los datos.
 - Gana el último que sube. Si dos dispositivos cambian cosas distintas sin haberse sincronizado, la app avisa y pregunta qué datos conservar.
 - Tocando el estado de arriba se fuerza la sincronización.
 - Límite: los datos completos pueden pesar hasta unos 1,9 MB. Si se llega, se avisa; en Ajustes se pueden resumir los entrenamientos viejos.
+
+## Si tu proyecto es un Worker con archivos estáticos (no Pages)
+Cloudflare no deja agregar la base desde el panel. Por eso el proyecto trae `worker.js`, `wrangler.jsonc` y `.assetsignore`.
+En `wrangler.jsonc` hay que cambiar dos cosas: `TU-WORKER` por el nombre exacto de tu Worker, y `PEGAR-ACA-EL-ID-DE-LA-BASE` por el ID de la base `gym-gestion` (se ve en la página de la base, en D1).
