@@ -1,9 +1,10 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.9.0";
-self.APP_NOVEDADES = "Ahora la socia ve su rutina en su link personal: los días, los ejercicios y las series y repeticiones. Cuando cambiás la rutina en la ficha, se actualiza sola en su link (la app tiene que tener internet). Si cortás el acceso, la rutina deja de verse.";
+self.APP_VERSION = "1.9.1";
+self.APP_NOVEDADES = "Los nombres ya no se ven cortados en el celular. Al marcar una entrada, la búsqueda queda como estaba. «Cobrar» y «Editar» se abren encima de la lista, así no perdés el lugar.";
 self.APP_HISTORIAL = [
+  ["1.9.1", "Los nombres ya no se ven cortados en el celular. Al marcar una entrada, la búsqueda queda como estaba. «Cobrar» y «Editar» se abren encima de la lista, así no perdés el lugar."],
   ["1.9.0", "Ahora la socia ve su rutina en su link personal: los días, los ejercicios y las series y repeticiones. Cuando cambiás la rutina en la ficha, se actualiza sola en su link (la app tiene que tener internet). Si cortás el acceso, la rutina deja de verse."],
   ["1.8.0", "En la ficha de cada socio hay una sección nueva, «Acceso al portal»: creás un link personal con su nombre y se lo mandás por WhatsApp. Cuando la socia lo abre, ve su nombre en una pantalla pensada para el celular. Podés generar un link nuevo o cortar el acceso cuando quieras. Por ahora la pantalla solo saluda; la rutina viene en la próxima versión."],
   ["1.7.1", "Ahora la administración está protegida con Cloudflare Access: solo entran los mails autorizados y la nube comprueba la firma de cada pedido. Si se vence la sesión, arriba aparece «Sesión vencida»: tocalo y la app te pide el mail de nuevo. También se arregló la instalación de la app para que siga funcionando con la protección activada."],
