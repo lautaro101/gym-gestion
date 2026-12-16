@@ -227,7 +227,7 @@ body{padding:0 0 40px}
 #panel{position:fixed;inset:0;z-index:10;background:rgba(10,20,30,.55);display:flex;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 #panel[hidden]{display:none}#panel>.card{width:100%;max-width:440px;margin:auto}
 </style></head>
-<body><div id="splash" role="img" aria-label="Gestión del gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n">Gestión del gimnasio</div><div class="sp-t">Socios, cuotas y rutinas</div><div class="sp-bar"><i></i></div><div class="sp-by">Personal Project By Diosito</div><div class="sp-v" id="spV"></div></div>
+<body><div id="splash" role="img" aria-label="Gestión del gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n">Gestión del gimnasio</div><div class="sp-t">Socios, cuotas y rutinas</div><div class="sp-bar"><i></i></div><div class="sp-by">Personal Proyect By Diosito</div><div class="sp-v" id="spV"></div></div>
 <script>/* si version.js no llega (señal mala), la pantalla de entrada avisa en vez de quedarse esperando */
 setTimeout(function(){if(window.APP_VERSION)return;var s=document.getElementById("splash"),t=s&&s.querySelector(".sp-t");if(!t)return;t.textContent="Está tardando más de lo normal. Tocá la pantalla para reintentar.";t.style.opacity="1";s.onclick=function(){location.reload()}},7000);
 </script>
@@ -613,13 +613,15 @@ const bibInit=()=>{const d=document.getElementById("bib");if(!d)return;d.ontoggl
 const plBtns=()=>Object.keys(PLANS).map(k=>`<button class="op" data-a="plantilla" data-p="${k}"><b>${esc(PLANS[k].t)}</b><br><small>${esc(PLANS[k].d)}</small></button>`).join("");
 const cargarPlantilla=(s,n)=>{const P=PLANS[n];if(!P)return false;rutS(s).push(...P.dias.map(([x,l])=>({id:uid(),n:x,ej:l.map(([y,se,a,b])=>({id:uid(),n:y,s:se,a:a,b:b}))})));return true};
 const verB=s=>`<button data-a="ver" data-id="${s.id}" aria-label="Ver rutina de ${esc(s.n)}">Rutina</button>`;
+const entCard=s=>{const L=sesS(s).filter(x=>x.fin).sort((a,b)=>b.fin-a.fin).slice(0,5);if(!L.length)return"";
+ return `<section class="card"><h3>Últimos entrenamientos</h3>${L.map(x=>{const f=new Date(x.fin);return `<div class="fila"><div class="tx"><span>${esc(x.dn||"Entrenamiento")}</span><small>${fdm(ymd(f))} ${pad(f.getHours())}:${pad(f.getMinutes())}${x.w?" · lo confirmó el socio":""}</small></div><button class="x" data-a="delses" data-t="${x.fin}" aria-label="Borrar este entrenamiento">Borrar</button></div>`}).join("")}</section>`};
 function vSocio0(s){const R=rutS(s),n=sig(s),d=R.find(x=>x.id===dsel)||n,r=recup(s),marc=new Set(d?musD(d):[]),rec=r.filter(x=>!x.ok),ahora=Date.now(),mal=d?musD(d).map(k=>r.find(x=>x.k===k)).filter(x=>x&&!x.ok):[];
  return `<button class="link" data-a="volver">Volver</button><section class="card"><div class="fila"><div class="tx"><span><b>${esc(s.n)}</b></span><small>${esc(plan(s.plan).n)}</small></div>${bd(s)}<button data-a="editar" data-id="${s.id}" aria-label="Editar">Editar</button></div></section>
  ${accCard(s)}${envCard(s)}<section class="card"><h3>Qué entrenar</h3><svg viewBox="40 0 340 250" role="group" aria-label="Mapa del cuerpo de frente y de espalda" style="width:100%;max-width:420px;display:block;margin:0 auto">${figura(FRENTE,r,marc,0,"Frente")}${figura(ESPALDA,r,marc,220,"Espalda")}</svg>
  <div class="ley"><i style="background:${COLOR.rec};color:#000">En recuperación</i><i style="background:${COLOR.ok};color:#000">Listo para entrenar</i></div>
  ${musSel&&MUS[musSel]?`<p class="ayuda"><b>${esc(detalleMus(musSel,r,ahora))}</b></p>`:`<small>Tocá un músculo para ver el detalle.${marc.size?" Contorno oscuro: lo que trabaja el día elegido.":""}</small>`}
  ${rec.map(x=>`<div class="fila"><div class="tx"><span>${esc(x.n)}</span><small>faltan ${x.falta} h</small></div></div>`).join("")||`<small>Ningún músculo en recuperación.</small>`}</section>
- <section class="card"><h3>Rutina de hoy</h3>${R.length?`<div class="chips">${R.map(x=>`<button class="chip${d&&x.id===d.id?" on":""}" data-a="dia" data-d="${x.id}">${esc(x.n)}</button>`).join("")}</div>
+ ${entCard(s)}<section class="card"><h3>Rutina de hoy</h3>${R.length?`<div class="chips">${R.map(x=>`<button class="chip${d&&x.id===d.id?" on":""}" data-a="dia" data-d="${x.id}">${esc(x.n)}</button>`).join("")}</div>
  ${d&&d.ej.length?`<p class="ayuda">${d.ej.map(e=>esc(e.n)).join(" · ")}</p>${mal.length?`<p class="ayuda">Estos músculos todavía se están recuperando: ${mal.map(x=>esc(x.n.toLowerCase())+" ("+x.falta+" h)").join(", ")}. Conviene elegir otro día.</p>`:`<p class="ayuda">Los músculos de este día están recuperados.</p>`}<button class="pri" data-a="empezar" data-d="${d.id}">Empezar ${esc(d.n)}</button>`:`<p class="vacio">Este día no tiene ejercicios.</p>`}`:`<p class="ayuda">Este socio todavía no tiene rutina. Elegí una plantilla según cuántos días por semana va a entrenar, o tocá «Editar rutina» para armar una personalizada:</p>${plBtns()}`}</section>
  <section class="card"><button data-a="edrut" aria-expanded="${edR}">${edR?"Listo, cerrar edición":"Editar rutina"}</button></section>
   ${edR?`${R.map(x=>`<section class="card"><div class="fila"><div class="tx"><span><b>${esc(x.n)}</b></span></div><button data-a="rdia" data-d="${x.id}" aria-label="Renombrar día">Renombrar</button><button data-a="mdia" data-d="${x.id}" data-m="-1" aria-label="Subir día">Subir</button><button data-a="mdia" data-d="${x.id}" data-m="1" aria-label="Bajar día">Bajar</button><button class="x" data-a="ddia" data-d="${x.id}" aria-label="Borrar día">Borrar</button></div>${x.ej.map(e=>`<div class="fila"><div class="tx"><span>${esc(e.n)}</span><small>${esc(descEj(e.n))}</small></div><button class="x" data-a="dej" data-d="${x.id}" data-e="${e.id}" aria-label="Borrar ejercicio">Borrar</button></div><div class="fila-b">${[["s","Series"],["a","Reps mín"],["b","Reps máx"],["i","Sumar (kg)"]].map(([k,l])=>`<label class="tx"><small>${l}</small><input type="number" min="0" step="0.5" value="${k==="i"?inc(e):k==="s"?(Math.round(e.s)||3):rg(e)[k==="a"?0:1]}" data-c="exp" data-k="${k}" data-d="${x.id}" data-e="${e.id}"></label>`).join("")}</div>`).join("")}<form data-f="nej" data-d="${x.id}"><div class="fila-b"><input name="n" list="ejs" placeholder="Nuevo ejercicio (escribí o elegí)" required><button>Agregar</button></div><div class="fila-b"><input name="s" type="number" min="1" max="10" placeholder="Series"><input name="a" type="number" min="1" max="50" placeholder="Reps mín"><input name="b" type="number" min="1" max="50" placeholder="Reps máx"></div></form></section>`).join("")}
@@ -746,7 +748,7 @@ async function accLlamar(que,s){
  }catch(e){msg="No se pudo conectar. Revisá tu internet."}
  acc={id:s.id,msg};render()}
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h.toString(36)+"."+t.length};
-const accRutina=s=>({g:gn(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({id:d.id,n:d.n,ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),m:c?c.p:""}})}))});
+const accRutina=s=>({g:gn(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({id:d.id,n:d.n,ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),m:c?c.p:"",k:adivinar(e.n)}})})),mus:MUS});
 /* Entrenamientos que las socias confirman desde su link: se suman a su historial y se reflejan en el mapa «Qué entrenar» */
 let hxOcup=false;
 async function hechosSync(){
@@ -755,15 +757,18 @@ async function hechosSync(){
  try{
   const cur=+syGet("gym_hx")||0,r=await fetch("api/accesos/hechos?desde="+cur,{cache:"no-store"});
   if(!r.ok)return;
-  const j=await r.json(),L=j.hechos||[];if(!L.length)return;
+  const j=await r.json(),L=j.hechos||[],AN=j.anulados||[];
   let nuevos=0,max=cur;
+  // confirmaciones que la socia anuló («me equivoqué»): se sacan del historial
+  AN.forEach(id=>{D.socios.forEach(q=>{if(sesS(q).some(x=>x.w===id)){q.ses=sesS(q).filter(x=>x.w!==id);D.asis=D.asis.filter(a=>a.w!==id);nuevos++}})});
+  if(!L.length&&!nuevos)return;
   L.forEach(h=>{max=Math.max(max,h.id);const q=S(h.socio);if(!q||q.baja)return;
-   if(sesS(q).some(x=>x.w===h.id))return;   // ya estaba cargado (por ejemplo desde otro dispositivo)
+   if(sesS(q).some(x=>x.w===h.id)||(q.hxno||[]).includes(h.id))return;   // ya estaba cargado (por ejemplo desde otro dispositivo) o lo borraste a mano
    const d=rutS(q).find(x=>(h.dia&&x.id===h.dia)||x.n===h.dn),f=new Date(h.ts),fe=ymd(f);
    const m=[...new Set((h.ej||[]).flatMap(n=>adivinar(n)))];
    sesS(q).unshift({f:fe,d:d?d.id:h.dia,dn:h.dn||(d&&d.n)||"",fin:h.ts,m,w:h.id,hx:(h.ej||[]).slice(0,40)});
    sesS(q).sort((a,b)=>(b.fin||1e15)-(a.fin||1e15));   // la que está en curso queda primera
-   if(!D.asis.some(x=>x.s===q.id&&x.f===fe))D.asis.unshift({s:q.id,f:fe,h:pad(f.getHours())+":"+pad(f.getMinutes())});
+   if(!D.asis.some(x=>x.s===q.id&&x.f===fe))D.asis.unshift({s:q.id,f:fe,h:pad(f.getHours())+":"+pad(f.getMinutes()),w:h.id});
    nuevos++});
   sySet("gym_hx",String(max));
   if(nuevos){save();const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render()}
@@ -824,6 +829,7 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
   else if(a==="nuevo"){nuevo=true;cob="";ed=""}
   else if(a==="edrut"){edR=!edR}
  else if(a==="reactivar"&&s){s.baja="";save()}
+ else if(a==="delses"&&S(sel)){const q=S(sel),x=sesS(q).find(y=>y.fin===+n.dataset.t);if(x&&confirm("¿Borrar este entrenamiento del historial? El mapa del cuerpo se actualiza.")){if(x.w)(q.hxno=q.hxno||[]).push(x.w);q.ses=sesS(q).filter(y=>y!==x);if(x.w)D.asis=D.asis.filter(a=>a.w!==x.w);save()}}
  else if(a==="quitaasis"&&s){D.asis=D.asis.filter(x=>!(x.s===id&&x.f===ymd()));save()}
  else if(a==="entro"&&s&&!D.asis.some(x=>x.s===id&&x.f===ymd())){const d=new Date();D.asis.unshift({s:id,f:ymd(),h:pad(d.getHours())+":"+pad(d.getMinutes())});save()}
  else if(a==="baja"&&s&&confirm("¿Dar de baja a "+s.n+"? Sus pagos quedan registrados.")){s.baja=ymd();ed="";sel="";save()}

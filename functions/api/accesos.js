@@ -5,12 +5,13 @@
    Rutas públicas (las usa la socia, sin mail de Cloudflare):
      GET  /api/socio/yo?t=CODIGO          -> {nombre, rutina, actualizado, hechos}  (404 si el link no existe o está cortado)
      POST /api/socio/hice {t, dia, dn, ej:[nombres]} -> la socia confirma que hizo esos ejercicios de ese día
+     POST /api/socio/deshacer {t, ts}     -> la socia anula una confirmación suya de hace menos de 10 minutos
    Rutas de la administración (pasan por Cloudflare Access):
      POST /api/accesos/crear   {socio, nombre}  -> crea el link, o devuelve el que ya tiene
      POST /api/accesos/nuevo   {socio, nombre}  -> genera un link nuevo; el anterior deja de funcionar
      POST /api/accesos/cortar  {socio}          -> desactiva el link y borra la rutina publicada
      GET  /api/accesos/lista                    -> socias con link activo y la huella de la rutina que tienen publicada
-     GET  /api/accesos/hechos?desde=N           -> entrenamientos confirmados por las socias con número mayor a N
+     GET  /api/accesos/hechos?desde=N           -> entrenamientos confirmados con número mayor a N, y los números anulados en los últimos 3 días
      POST /api/accesos/rutinas {rutinas:{id:{h,g,dias}}} -> publica la rutina de cada socia (solo las que tienen link activo) */
 import { verificarAcceso } from "./acceso.js";
 
@@ -29,8 +30,9 @@ async function tabla(env) {
     "CREATE TABLE IF NOT EXISTS rutinas (socio TEXT PRIMARY KEY, json TEXT NOT NULL, h TEXT, actualizado TEXT NOT NULL)"
   ).run();
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS hechos (id INTEGER PRIMARY KEY AUTOINCREMENT, socio TEXT NOT NULL, dia TEXT, dn TEXT, ej TEXT NOT NULL, ts INTEGER NOT NULL)"
+    "CREATE TABLE IF NOT EXISTS hechos (id INTEGER PRIMARY KEY AUTOINCREMENT, socio TEXT NOT NULL, dia TEXT, dn TEXT, ej TEXT NOT NULL, ts INTEGER NOT NULL, anulado INTEGER NOT NULL DEFAULT 0)"
   ).run();
+  try { await env.DB.prepare("ALTER TABLE hechos ADD COLUMN anulado INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}   // bases creadas antes de esta columna
   tablaLista.add(env.DB);
 }
 
@@ -48,8 +50,14 @@ function limpiarRutina(r) {
     dias: r.dias.slice(0, 14).map(d => ({
       id: txt(d && d.id, 64),
       n: txt(d && d.n, 60),
-      ej: (Array.isArray(d && d.ej) ? d.ej : []).slice(0, 40).map(e => ({ n: txt(e && e.n, 80), t: txt(e && e.t, 30), m: txt(e && e.m, 200) }))
-    }))
+      ej: (Array.isArray(d && d.ej) ? d.ej : []).slice(0, 40).map(e => ({
+        n: txt(e && e.n, 80), t: txt(e && e.t, 30), m: txt(e && e.m, 200),
+        k: (Array.isArray(e && e.k) ? e.k : []).slice(0, 10).map(x => txt(x, 20))   // músculos que trabaja (para el mapa de la socia)
+      }))
+    })),
+    // músculos y horas de recuperación de cada uno
+    mus: Object.fromEntries(Object.entries(r.mus && typeof r.mus === "object" ? r.mus : {}).slice(0, 30)
+      .map(([k, v]) => [txt(k, 20), [txt(Array.isArray(v) ? v[0] : "", 40), Math.max(0, Math.min(240, +(Array.isArray(v) ? v[1] : 0) || 0))]]))
   };
 }
 
@@ -70,11 +78,27 @@ export async function onRequest({ request, env, ruta }) {
     const r = await env.DB.prepare("SELECT json, actualizado FROM rutinas WHERE socio = ?").bind(f.socio).first();
     let rutina = null;
     if (r) { try { rutina = JSON.parse(r.json); } catch (e) {} }
-    // lo que confirmó en los últimos 2 días, para mostrar «Hecho» en cada día de la rutina
-    const { results: hs } = await env.DB.prepare("SELECT dia, dn, ej, ts FROM hechos WHERE socio = ? AND ts > ? ORDER BY ts DESC LIMIT 20")
-      .bind(f.socio, Date.now() - 2 * 86400000).all();
+    // lo que confirmó en las últimas 2 semanas: sirve para el «Hecho» de cada día, el mapa del cuerpo y la racha de la semana
+    const { results: hs } = await env.DB.prepare("SELECT dia, dn, ej, ts FROM hechos WHERE socio = ? AND anulado = 0 AND ts > ? ORDER BY ts DESC LIMIT 60")
+      .bind(f.socio, Date.now() - 14 * 86400000).all();
     const hechos = (hs || []).map(h => { let ej = []; try { ej = JSON.parse(h.ej); } catch (e) {} return { dia: h.dia, dn: h.dn, ej, ts: h.ts }; });
     return json({ nombre: f.nombre, rutina, actualizado: r ? r.actualizado : null, hechos });   // solo lo de esta socia: su nombre, su rutina y lo que ya hizo
+  }
+
+  // ---- pública: la socia se equivocó y anula su confirmación (hasta 10 minutos después) ----
+  if (ruta === "/api/socio/deshacer") {
+    if (request.method !== "POST") return json({ error: "metodo" }, 405);
+    let b;
+    try { b = JSON.parse(await request.text()); } catch (e) { return json({ error: "json_invalido" }, 400); }
+    const t = b && typeof b.t === "string" ? b.t : "";
+    if (!/^[0-9a-f]{32}$/.test(t)) return json({ error: "link_invalido" }, 404);
+    await tabla(env);
+    const f = await env.DB.prepare("SELECT socio, activo FROM accesos WHERE token = ?").bind(t).first();
+    if (!f || !f.activo) return json({ error: "link_invalido" }, 404);
+    const ts = Math.round(+b.ts || 0);
+    if (!ts || ts < Date.now() - 10 * 60000) return json({ error: "muy_tarde" }, 400);
+    await env.DB.prepare("UPDATE hechos SET anulado = 1 WHERE socio = ? AND ts = ?").bind(f.socio, ts).run();
+    return json({ ok: true });
   }
 
   // ---- pública: la socia confirma que hizo el entrenamiento ----
@@ -98,9 +122,9 @@ export async function onRequest({ request, env, ruta }) {
     const ej = [...new Set((Array.isArray(b.ej) ? b.ej : []).map(x => txt(x, 80)).filter(x => validos.has(x)))].slice(0, 40);
     if (!ej.length) return json({ error: "sin_ejercicios" }, 400);
     const ahora = Date.now();
-    const rec = await env.DB.prepare("SELECT id FROM hechos WHERE socio = ? AND dn = ? AND ts > ?").bind(f.socio, d.n, ahora - 5 * 60000).first();
-    if (rec) return json({ ok: true, ts: ahora });   // doble toque: ya está registrado
-    const tot = await env.DB.prepare("SELECT COUNT(*) AS n FROM hechos WHERE socio = ? AND ts > ?").bind(f.socio, ahora - 86400000).first();
+    const rec = await env.DB.prepare("SELECT id, ts FROM hechos WHERE socio = ? AND dn = ? AND anulado = 0 AND ts > ?").bind(f.socio, d.n, ahora - 5 * 60000).first();
+    if (rec) return json({ ok: true, ts: rec.ts });   // doble toque: ya está registrado
+    const tot = await env.DB.prepare("SELECT COUNT(*) AS n FROM hechos WHERE socio = ? AND anulado = 0 AND ts > ?").bind(f.socio, ahora - 86400000).first();
     if (tot && tot.n >= 10) return json({ error: "demasiados" }, 429);
     await env.DB.prepare("INSERT INTO hechos (socio, dia, dn, ej, ts) VALUES (?, ?, ?, ?, ?)").bind(f.socio, d.id || "", d.n, JSON.stringify(ej), ahora).run();
     await env.DB.prepare("DELETE FROM hechos WHERE ts < ?").bind(ahora - 90 * 86400000).run();
@@ -126,9 +150,10 @@ export async function onRequest({ request, env, ruta }) {
     await tabla(env);
     const desde = Math.max(0, parseInt(new URL(request.url).searchParams.get("desde"), 10) || 0);
     const { results } = await env.DB.prepare(
-      "SELECT h.id, h.socio, h.dia, h.dn, h.ej, h.ts FROM hechos h JOIN accesos a ON a.socio = h.socio WHERE a.activo = 1 AND h.id > ? ORDER BY h.id LIMIT 200"
+      "SELECT h.id, h.socio, h.dia, h.dn, h.ej, h.ts FROM hechos h JOIN accesos a ON a.socio = h.socio WHERE a.activo = 1 AND h.anulado = 0 AND h.id > ? ORDER BY h.id LIMIT 200"
     ).bind(desde).all();
-    return json({ hechos: (results || []).map(h => { let ej = []; try { ej = JSON.parse(h.ej); } catch (e) {} return { id: h.id, socio: h.socio, dia: h.dia, dn: h.dn, ej, ts: h.ts }; }) });
+    const an = await env.DB.prepare("SELECT id FROM hechos WHERE anulado = 1 AND ts > ?").bind(Date.now() - 3 * 86400000).all();
+    return json({ anulados: ((an && an.results) || []).map(x => x.id), hechos: (results || []).map(h => { let ej = []; try { ej = JSON.parse(h.ej); } catch (e) {} return { id: h.id, socio: h.socio, dia: h.dia, dn: h.dn, ej, ts: h.ts }; }) });
   }
 
   if (accion === "rutinas") {

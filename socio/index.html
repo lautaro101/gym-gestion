@@ -40,6 +40,15 @@ button:disabled{opacity:.45;cursor:default}
 .pie button{width:100%;margin-top:6px;min-height:52px;font-weight:600;background:#1d6a50}
 .pie .todos{background:none;color:var(--suave);text-decoration:underline;padding:6px 0;margin:0 0 4px;min-height:0;width:auto;font-weight:400}
 .pie .msg{margin:10px 0 0;text-align:center}
+.pie .deshacer{background:none;color:var(--suave);text-decoration:underline;font-size:.9rem;margin:6px auto 0;display:block;padding:6px;min-height:0;width:auto;font-weight:400}
+.semana{display:flex;justify-content:space-between;gap:6px;margin:14px 0 4px}
+.semana div{flex:1;text-align:center;font-size:.75rem;color:var(--suave)}
+.semana i{display:block;width:100%;aspect-ratio:1;max-width:36px;margin:0 auto 4px;border-radius:50%;background:#e9eef6}
+.semana .si i{background:#1d6a50}.semana .hoy i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--fondo)}
+.mapa{width:100%;max-width:360px;display:block;margin:6px auto;color:var(--texto)}
+.ley{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.ley span{font-size:.8rem;border-radius:99px;padding:2px 10px;color:#000}
+.rec{margin:8px 0 0;padding:0;list-style:none;font-size:.92rem}.rec li{padding:4px 0}
 .pie .bien{color:#17603f;font-weight:600}.pie .mal{color:var(--malo)}
 </style>
 </head>
@@ -59,6 +68,60 @@ button:disabled{opacity:.45;cursor:default}
   }
   function fecha(iso) { var d = new Date(iso); if (isNaN(d)) return ""; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(); }
   var TOKEN = "";
+  var BASE = ["M94 36 C80 38 66 40 58 50 L60 74 C64 90 72 106 79 120 L84 126 H116 L121 120 C128 106 136 90 140 74 L142 50 C134 40 120 38 106 36 Z", "M80 118 H120 L125 136 H75 Z", "M53 98 C50 110 48 122 49 132 L58 134 C60 122 62 110 63 98 Z", "M80 194 C78 206 79 216 82 226 L93 226 C96 216 97 206 97 194 Z"];
+  var FRENTE = [["hombros", "M80 38 C70 36 60 40 56 50 C54 58 58 64 64 64 C66 54 72 48 82 46 Z", 1], ["pecho", "M99 44 C92 42 84 44 80 48 C74 52 70 60 72 68 C80 72 92 72 99 68 Z", 1],
+  ["biceps", "M56 66 C52 74 51 86 53 96 L63 96 C65 86 66 74 66 66 Z", 1], ["core", "M82 74 H118 V104 C118 112 110 120 100 120 C90 120 82 112 82 104 Z", 0],
+  ["cuadriceps", "M82 130 C76 150 76 172 80 192 L97 192 C99 172 99 150 99 130 Z", 1]];
+  var ESPALDA = [["hombros", "M80 38 C70 36 60 40 56 50 C54 58 58 64 64 64 C66 54 72 48 82 46 Z", 1], ["espalda", "M99 40 C90 40 80 44 74 50 C72 66 76 90 86 106 C90 110 96 112 99 112 Z", 1],
+  ["triceps", "M56 66 C52 74 51 86 53 96 L63 96 C65 86 66 74 66 66 Z", 1], ["gluteos", "M81 114 C77 128 84 142 99 142 L99 114 Z", 1],
+  ["isquios", "M80 146 C76 160 77 178 80 192 L97 192 C99 176 99 160 99 146 Z", 1], ["gemelos", "M80 196 C76 206 78 218 83 226 L94 226 C98 216 99 206 97 196 Z", 1]];
+  var COLOR = { rec: "#f2c230", ok: "#3fb06a" }, SVGNS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs, padre) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (padre) padre.appendChild(e); return e; }
+  // Cuánto falta para volver a entrenar cada músculo, según lo que confirmó la socia
+  function recuperacion(j, dias) {
+    var mus = (j.rutina && j.rutina.mus) || {}, porEj = {}, ult = {}, ahora = Date.now(), out = [];
+    dias.forEach(function (d) { d.ej.forEach(function (e) { porEj[e.n] = e.k || []; }); });
+    (j.hechos || []).forEach(function (h) { (h.ej || []).forEach(function (n) { (porEj[n] || []).forEach(function (k) { if (mus[k] && (!ult[k] || h.ts > ult[k])) ult[k] = h.ts; }); }); });
+    Object.keys(ult).forEach(function (k) { var listo = ult[k] + mus[k][1] * 36e5; if (ahora < listo) out.push({ k: k, n: mus[k][0], falta: Math.ceil((listo - ahora) / 36e5) }); });
+    return out.sort(function (a, b) { return a.falta - b.falta; });
+  }
+  function figura(svg, regiones, rec, dx, titulo) {
+    var g = sv("g", { transform: "translate(" + dx + " 0)" }, svg), gris = "fill:#e3e8f0;stroke:rgba(0,0,0,.3);stroke-width:.8";
+    sv("circle", { cx: 100, cy: 16, r: 11, style: gris }, g); sv("rect", { x: 94, y: 26, width: 12, height: 11, style: "fill:#e3e8f0" }, g);
+    sv("path", { d: BASE[0], style: gris }, g); sv("path", { d: BASE[1], style: gris }, g);
+    [BASE[2], BASE[3]].forEach(function (d) { sv("path", { d: d, style: gris }, g); sv("path", { d: d, transform: "translate(200 0) scale(-1 1)", style: gris }, g); });
+    regiones.forEach(function (r) {
+      var st = "fill:" + (rec[r[0]] ? COLOR.rec : COLOR.ok) + ";stroke:rgba(0,0,0,.35);stroke-width:.8";
+      sv("path", { d: r[1], style: st }, g);
+      if (r[2]) sv("path", { d: r[1], transform: "translate(200 0) scale(-1 1)", style: st }, g);
+    });
+    var t = sv("text", { x: 100, y: 244, "text-anchor": "middle", style: "font-size:11px;fill:currentColor" }, g); t.textContent = titulo;
+  }
+  function tarjetaMapa(j, dias) {
+    var rec = recuperacion(j, dias), mapa = {}; rec.forEach(function (x) { mapa[x.k] = 1; });
+    var c = el("div", "card"); c.appendChild(el("h2", "", "Qué podés entrenar hoy"));
+    var svg = sv("svg", { viewBox: "40 0 340 250", "class": "mapa", role: "img", "aria-label": "Mapa del cuerpo: en amarillo los músculos que se están recuperando, en verde los que están listos" });
+    figura(svg, FRENTE, mapa, 0, "Frente"); figura(svg, ESPALDA, mapa, 220, "Espalda"); c.appendChild(svg);
+    var ley = el("div", "ley"), a = el("span", "", "En recuperación"), b = el("span", "", "Listo para entrenar");
+    a.style.background = COLOR.rec; b.style.background = COLOR.ok; ley.appendChild(a); ley.appendChild(b); c.appendChild(ley);
+    if (rec.length) { var ul = el("ul", "rec"); rec.forEach(function (x) { ul.appendChild(el("li", "", x.n + ": faltan " + x.falta + " h")); }); c.appendChild(ul); }
+    else c.appendChild(el("p", "", "Todos tus músculos están listos para entrenar."));
+    return c;
+  }
+  function tarjetaSemana(j) {
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    var lun = new Date(hoy); lun.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    var dias = {}, n = 0;
+    (j.hechos || []).forEach(function (h) { var d = new Date(h.ts); d.setHours(0, 0, 0, 0); dias[d.getTime()] = 1; });
+    var c = el("div", "card"), fila = el("div", "semana");
+    ["L", "M", "M", "J", "V", "S", "D"].forEach(function (l, i) {
+      var d = new Date(lun); d.setDate(lun.getDate() + i);
+      var ok = !!dias[d.getTime()]; if (ok) n++;
+      var x = el("div", (ok ? "si " : "") + (d.getTime() === hoy.getTime() ? "hoy" : "")); x.appendChild(el("i")); x.appendChild(document.createTextNode(l)); fila.appendChild(x);
+    });
+    c.appendChild(el("h2", "", n === 0 ? "Esta semana todavía no entrenaste" : n === 1 ? "Esta semana entrenaste 1 día" : "Esta semana entrenaste " + n + " días"));
+    c.appendChild(fila); return c;
+  }
   function hora(ts) { var d = new Date(ts); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function hechoReciente(j, d) {   // confirmó este día en las últimas 8 horas
     var lim = Date.now() - 8 * 3600000;
@@ -72,6 +135,7 @@ button:disabled{opacity:.45;cursor:default}
     var cab = el("div", "card"); cab.appendChild(el("h1", "", "Hola, " + primero));
     cab.appendChild(el("p", "", dias.length ? "Esta es tu rutina" + (r.g ? " de " + r.g : "") + "." : "Todavía no tenés una rutina cargada. Cuando el gimnasio la cargue, la vas a ver acá."));
     m.appendChild(cab);
+    if (dias.length) { m.appendChild(tarjetaSemana(j)); m.appendChild(tarjetaMapa(j, dias)); }
     dias.forEach(function (d, i) {
       var det = el("details", "card"); if (dias.length === 1 || i === 0) det.open = true;
       var hecho = hechoReciente(j, d), hechos = hecho ? hecho.ej : [];
@@ -107,12 +171,32 @@ button:disabled{opacity:.45;cursor:default}
             todos.hidden = true; btn.hidden = true;
             msg.className = "msg bien"; msg.textContent = "¡Listo! Avisamos al gimnasio que entrenaste.";
             var ok = el("span", "ok", "Hecho " + hora(x.ts || Date.now())); sm.replaceChild(ok, der);
+            var des = el("button", "deshacer", "Me equivoqué, deshacer"); des.type = "button";
+            des.onclick = function () {
+              des.disabled = true;
+              fetch("/api/socio/deshacer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: TOKEN, ts: x.ts }) })
+                .then(function (r) { if (!r.ok) throw new Error(); cargar(); })
+                .catch(function () { des.disabled = false; msg.className = "msg mal"; msg.textContent = "No se pudo deshacer. Probá de nuevo."; });
+            };
+            pie.appendChild(des); setTimeout(function () { des.remove(); }, 10 * 60000);
           })
           .catch(function () { btn.disabled = false; msg.className = "msg mal"; msg.textContent = "No se pudo guardar. Revisá tu internet y probá de nuevo."; });
       };
-      if (hecho) { msg.className = "msg bien"; msg.textContent = "Ya confirmaste este entrenamiento."; }
+      if (hecho) {
+        msg.className = "msg bien"; msg.textContent = "Ya confirmaste este entrenamiento.";
+        if (Date.now() - hecho.ts < 10 * 60000) {
+          var des2 = el("button", "deshacer", "Me equivoqué, deshacer"); des2.type = "button";
+          des2.onclick = function () {
+            des2.disabled = true;
+            fetch("/api/socio/deshacer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: TOKEN, ts: hecho.ts }) })
+              .then(function (r) { if (!r.ok) throw new Error(); cargar(); })
+              .catch(function () { des2.disabled = false; msg.className = "msg mal"; msg.textContent = "No se pudo deshacer. Probá de nuevo."; });
+          };
+          pie.__d = des2;
+        }
+      }
       else { pie.appendChild(todos); pie.appendChild(btn); act(); }
-      pie.appendChild(msg); det.appendChild(pie); m.appendChild(det);
+      pie.appendChild(msg); if (pie.__d) pie.appendChild(pie.__d); det.appendChild(pie); m.appendChild(det);
     });
     if (dias.length && j.actualizado) m.appendChild(el("p", "fecha", "Actualizada el " + fecha(j.actualizado)));
   }
