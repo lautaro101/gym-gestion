@@ -1,9 +1,11 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.12.0";
-self.APP_NOVEDADES = "En el link de la socia ahora se ve su mapa del cuerpo (en amarillo lo que se está recuperando, en verde lo que está listo) y cuántos días entrenó esta semana. Si confirma un entrenamiento por error, tiene 10 minutos para tocar «Me equivoqué, deshacer». En la ficha hay una lista de los últimos entrenamientos, con un botón para borrar cualquiera.";
+self.APP_VERSION = "1.12.2";
+self.APP_NOVEDADES = "Ahora los músculos se recuperan más rápido en el mapa: 48 horas para los grandes (pecho, espalda, cuádriceps, isquios y glúteos), 36 para hombros, bíceps y tríceps, y 24 para abdomen y gemelos. Antes eran hasta 72 horas.";
 self.APP_HISTORIAL = [
+  ["1.12.2", "Ahora los músculos se recuperan más rápido en el mapa: 48 horas para los grandes (pecho, espalda, cuádriceps, isquios y glúteos), 36 para hombros, bíceps y tríceps, y 24 para abdomen y gemelos. Antes eran hasta 72 horas."],
+  ["1.12.1", "Actualicé la Ayuda: ahora explica cómo darle su link al socio, qué pasa cuando confirma un entrenamiento y cómo deshacerlo, cómo usar la app en varios aparatos, las copias de seguridad (ya no dice que los datos están solo en el navegador), instalar la app y el botón atrás del celular."],
   ["1.12.0", "En el link de la socia ahora se ve su mapa del cuerpo (en amarillo lo que se está recuperando, en verde lo que está listo) y cuántos días entrenó esta semana. Si confirma un entrenamiento por error, tiene 10 minutos para tocar «Me equivoqué, deshacer». En la ficha hay una lista de los últimos entrenamientos, con un botón para borrar cualquiera."],
   ["1.11.0", "Ahora la socia puede confirmar su entrenamiento desde su link: tilda los ejercicios que hizo y toca «Confirmar que lo hice». Esos ejercicios se suman a su historial, se marca su entrada del día y el mapa «Qué entrenar» pinta en recuperación los músculos que trabajó (la app tiene que tener internet para recibirlo)."],
   ["1.10.1", "Ahora el WhatsApp se controla al guardar: si cargás «15» o el 0, la app lo arregla sola, y si el número está mal te avisa. El botón «atrás» del celular vuelve a la lista en vez de salir de la app. Si cargás un socio con un nombre que ya existe, te pregunta antes de guardar. La asistencia sale en orden alfabético. En la compu, el contenido ya no queda corrido a la derecha."],
