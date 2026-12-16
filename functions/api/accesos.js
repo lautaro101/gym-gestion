@@ -12,6 +12,7 @@
      POST /api/accesos/cortar  {socio}          -> desactiva el link y borra la rutina publicada
      GET  /api/accesos/lista                    -> socias con link activo y la huella de la rutina que tienen publicada
      GET  /api/accesos/hechos?desde=N           -> entrenamientos confirmados con número mayor a N, y los números anulados en los últimos 3 días
+     POST /api/accesos/anular  {ids:[N]}        -> el encargado borró esos entrenamientos del gestor: dejan de verse en el link de la socia
      POST /api/accesos/rutinas {rutinas:{id:{h,g,dias}}} -> publica la rutina de cada socia (solo las que tienen link activo) */
 import { verificarAcceso } from "./acceso.js";
 
@@ -50,6 +51,7 @@ function limpiarRutina(r) {
     dias: r.dias.slice(0, 14).map(d => ({
       id: txt(d && d.id, 64),
       n: txt(d && d.n, 60),
+      w: [...new Set((Array.isArray(d && d.w) ? d.w : []).map(x => Math.round(+x)).filter(x => x >= 0 && x <= 6))],   // días de la semana que toca (0 = domingo)
       ej: (Array.isArray(d && d.ej) ? d.ej : []).slice(0, 40).map(e => ({
         n: txt(e && e.n, 80), t: txt(e && e.t, 30), m: txt(e && e.m, 200),
         k: (Array.isArray(e && e.k) ? e.k : []).slice(0, 10).map(x => txt(x, 20))   // músculos que trabaja (para el mapa de la socia)
@@ -135,7 +137,7 @@ export async function onRequest({ request, env, ruta }) {
   const ac = await verificarAcceso(request, env);
   if (!ac.ok) return json({ error: ac.error }, ac.status);
   const accion = ruta.replace("/api/accesos/", "");
-  if (!["crear", "nuevo", "cortar", "lista", "rutinas", "hechos"].includes(accion)) return json({ error: "no_existe" }, 404);
+  if (!["crear", "nuevo", "cortar", "lista", "rutinas", "hechos", "anular"].includes(accion)) return json({ error: "no_existe" }, 404);
   if (request.method !== (accion === "lista" || accion === "hechos" ? "GET" : "POST")) return json({ error: "metodo" }, 405);
 
   if (accion === "lista") {
@@ -154,6 +156,16 @@ export async function onRequest({ request, env, ruta }) {
     ).bind(desde).all();
     const an = await env.DB.prepare("SELECT id FROM hechos WHERE anulado = 1 AND ts > ?").bind(Date.now() - 3 * 86400000).all();
     return json({ anulados: ((an && an.results) || []).map(x => x.id), hechos: (results || []).map(h => { let ej = []; try { ej = JSON.parse(h.ej); } catch (e) {} return { id: h.id, socio: h.socio, dia: h.dia, dn: h.dn, ej, ts: h.ts }; }) });
+  }
+
+  if (accion === "anular") {
+    let b;
+    try { b = await request.json(); } catch (e) { return json({ error: "json_invalido" }, 400); }
+    const ids = (b && Array.isArray(b.ids) ? b.ids : []).map(x => parseInt(x, 10)).filter(x => x > 0).slice(0, 100);
+    if (!ids.length) return json({ error: "datos_invalidos" }, 400);
+    await tabla(env);
+    for (const id of ids) await env.DB.prepare("UPDATE hechos SET anulado = 1 WHERE id = ?").bind(id).run();
+    return json({ ok: true, anulados: ids });
   }
 
   if (accion === "rutinas") {
