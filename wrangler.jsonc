@@ -5,7 +5,7 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/socio", "/socio/*"]
   },
   "vars": {
     "REQUIRE_ACCESS": "1"
