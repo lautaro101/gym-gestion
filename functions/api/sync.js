@@ -2,6 +2,8 @@
    GET  /api/sync  -> devuelve {rev, data}
    POST /api/sync  -> recibe {base, data}; solo guarda si «base» es la revisión actual de la nube
    Necesita una base D1 conectada con el nombre DB (ver INSTRUCCIONES-NUBE.md). */
+import { verificarAcceso } from "./acceso.js";
+
 const MAX = 1900000;   // D1 acepta filas de hasta ~2 MB
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), {
@@ -11,9 +13,10 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), {
 
 export async function onRequest({ request, env }) {
   if (!env.DB) return json({ error: "sin_db" }, 500);
-  // Si activás Cloudflare Access y ponés la variable REQUIRE_ACCESS = 1, solo pasan los mails autorizados
-  const mail = request.headers.get("Cf-Access-Authenticated-User-Email") || "";
-  if (env.REQUIRE_ACCESS === "1" && !mail) return json({ error: "no_autorizado" }, 401);
+  // Si activás Cloudflare Access y ponés REQUIRE_ACCESS = 1, solo pasan pedidos con el token firmado por Cloudflare (ver acceso.js)
+  const ac = await verificarAcceso(request, env);
+  if (!ac.ok) return json({ error: ac.error }, ac.status);
+  const mail = ac.mail;
 
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS datos (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, rev INTEGER NOT NULL, actualizado TEXT NOT NULL, por TEXT)"
