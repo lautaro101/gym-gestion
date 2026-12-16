@@ -601,7 +601,7 @@ const cargarPlantilla=(s,n)=>{const P=PLANS[n];if(!P)return false;rutS(s).push(.
 const verB=s=>`<button data-a="ver" data-id="${s.id}" aria-label="Ver rutina de ${esc(s.n)}">Rutina</button>`;
 function vSocio0(s){const R=rutS(s),n=sig(s),d=R.find(x=>x.id===dsel)||n,r=recup(s),marc=new Set(d?musD(d):[]),rec=r.filter(x=>!x.ok),ahora=Date.now(),mal=d?musD(d).map(k=>r.find(x=>x.k===k)).filter(x=>x&&!x.ok):[];
  return `<button class="link" data-a="volver">Volver</button><section class="card"><div class="fila"><div class="tx"><span><b>${esc(s.n)}</b></span><small>${esc(plan(s.plan).n)}</small></div>${bd(s)}<button data-a="editar" data-id="${s.id}" aria-label="Editar">Editar</button></div></section>
- ${envCard(s)}<section class="card"><h3>Qué entrenar</h3><svg viewBox="40 0 340 250" role="group" aria-label="Mapa del cuerpo de frente y de espalda" style="width:100%;max-width:420px;display:block;margin:0 auto">${figura(FRENTE,r,marc,0,"Frente")}${figura(ESPALDA,r,marc,220,"Espalda")}</svg>
+ ${accCard(s)}${envCard(s)}<section class="card"><h3>Qué entrenar</h3><svg viewBox="40 0 340 250" role="group" aria-label="Mapa del cuerpo de frente y de espalda" style="width:100%;max-width:420px;display:block;margin:0 auto">${figura(FRENTE,r,marc,0,"Frente")}${figura(ESPALDA,r,marc,220,"Espalda")}</svg>
  <div class="ley"><i style="background:${COLOR.rec};color:#000">En recuperación</i><i style="background:${COLOR.ok};color:#000">Listo para entrenar</i></div>
  ${musSel&&MUS[musSel]?`<p class="ayuda"><b>${esc(detalleMus(musSel,r,ahora))}</b></p>`:`<small>Tocá un músculo para ver el detalle.${marc.size?" Contorno oscuro: lo que trabaja el día elegido.":""}</small>`}
  ${rec.map(x=>`<div class="fila"><div class="tx"><span>${esc(x.n)}</span><small>faltan ${x.falta} h</small></div></div>`).join("")||`<small>Ningún músculo en recuperación.</small>`}</section>
@@ -692,6 +692,23 @@ const imprimirRutina=s=>{const u=URL.createObjectURL(new Blob([htmlRutina(s)],{t
  if(!w)alert("El navegador bloqueó la ventana de impresión. Permití ventanas emergentes para esta página y probá de nuevo.");setTimeout(()=>URL.revokeObjectURL(u),60000)};
 const envCard=s=>{const R=rutS(s).filter(d=>d.ej.length);if(!R.length)return"";
  return `<section class="card"><h3>Enviar rutina al socio</h3><label class="lt">Qué enviar</label><select data-c="envd" aria-label="Qué enviar">${`<option value="">Toda la rutina (${R.length} ${R.length===1?"día":"días"})</option>`+R.map(d=>`<option value="${d.id}"${d.id===envSel?" selected":""}>${esc(d.n)}</option>`).join("")}</select><div class="fila-b"><button data-a="envwa" data-id="${s.id}">WhatsApp</button><button data-a="envpdf" data-id="${s.id}">Imprimir / PDF</button></div><p class="ayuda">${s.tel?"":"Este socio no tiene WhatsApp cargado: vas a elegir a quién mandarlo. "}En la página de impresión elegí «Guardar como PDF» si querés el archivo.</p></section>`};
+let acc=null;   // link de acceso que se está mostrando: {id, url, msg}
+const accCard=s=>{const a=acc&&acc.id===s.id?acc:null,pn=s.n.split(" ")[0];
+ if(!a||!a.url)return `<section class="card"><h3>Acceso al portal</h3><p class="ayuda">Un link personal para que ${esc(pn)} entre desde su celular. Para crearlo necesitás internet.</p><button data-a="accver" data-id="${s.id}">Crear o ver el link</button>${a&&a.msg?`<p class="ayuda">${esc(a.msg)}</p>`:""}</section>`;
+ const tx="Hola "+pn+", este es tu acceso personal a "+gn()+": "+a.url+"\nGuardalo, es solo tuyo.";
+ return `<section class="card"><h3>Acceso al portal</h3><p class="ayuda" style="word-break:break-all">${esc(a.url)}</p><div class="fila-b"><a class="btn" href="https://wa.me/${telWA(s)}?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button data-a="acccop" data-id="${s.id}">Copiar link</button></div><div class="fila-b"><button data-a="accnuevo" data-id="${s.id}">Link nuevo</button><button class="x" data-a="acccortar" data-id="${s.id}">Cortar acceso</button></div><p class="ayuda">«Link nuevo» hace que el anterior deje de funcionar. «Cortar acceso» lo desactiva.</p></section>`};
+async function accLlamar(que,s){
+ if(!navigator.onLine){acc={id:s.id,msg:"Necesitás internet para esto."};render();return}
+ let msg="No se pudo. Probá de nuevo.";
+ try{
+  const r=await fetch("api/accesos/"+que,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({socio:s.id,nombre:s.n})});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(r.ok&&que==="cortar"){acc={id:s.id,msg:"Listo: el link ya no funciona."};render();return}
+  if(r.ok&&j&&j.url){acc={id:s.id,url:j.url};render();return}
+  if(r.status===401)msg="Se venció la sesión. Tocá «Sesión vencida» arriba para volver a entrar.";
+  else if(r.status===404||(j&&j.error==="sin_db"))msg="La nube todavía no está configurada para esto."
+ }catch(e){msg="No se pudo conectar. Revisá tu internet."}
+ acc={id:s.id,msg};render()}
 const mb=n=>(n/1e6).toFixed(1).replace(".",",");
 const espacioCard=()=>{const ses=D.socios.reduce((n,s)=>n+sesS(s).length,0),v=viejas();
  return `<section class="card"><h3>Espacio</h3><p>Datos guardados: <b>${mb(JSON.stringify(D).length)} MB</b> · ${D.socios.length} socios · ${ses} entrenamientos registrados.</p>${v?`<p class="ayuda">Hay ${v} entrenamientos de más de 6 meses. Si los resumís, de cada ejercicio queda solo la mejor serie. Los gráficos de progreso no cambian, pero se pierde el detalle de cada serie.</p><button data-a="resumir">Resumir entrenamientos viejos (${v})</button>`:`<p class="ayuda">Todavía no hay entrenamientos de más de 6 meses para resumir.</p>`}</section>`};
@@ -732,6 +749,10 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
  else if(a==="delp"){if(D.socios.some(x=>!x.baja&&x.plan===id))return alert("Hay socios con este plan: cambialos de plan antes de borrarlo.");if(D.planes.length>1&&confirm("¿Borrar el plan?")){D.planes=D.planes.filter(p=>p.id!==id);save()}}
  else if(a==="backup"){hacerBackup(false);return}
   else if(a==="backupc"){hacerBackup(true);return}
+  else if(a==="accver"&&s){accLlamar("crear",s);return}
+  else if(a==="accnuevo"&&s){if(confirm("El link anterior va a dejar de funcionar. ¿Generar uno nuevo?"))accLlamar("nuevo",s);return}
+  else if(a==="acccortar"&&s){if(confirm("¿Cortar el acceso de "+s.n+"? Su link deja de funcionar."))accLlamar("cortar",s);return}
+  else if(a==="acccop"&&s&&acc&&acc.id===s.id&&acc.url){const u=acc.url;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(()=>alert("Link copiado."),()=>prompt("Copiá el link:",u));else prompt("Copiá el link:",u);return}
   else if(a==="envwa"&&s){enviarWA(s);return}
   else if(a==="envpdf"&&s){imprimirRutina(s);return}
   else if(a==="resumir"){const v=viejas();if(v&&confirm("Esto deja solo la mejor serie de cada ejercicio en los "+v+" entrenamientos de más de 6 meses. Los gráficos de progreso no cambian, pero el detalle de cada serie no se puede recuperar. Descargá una copia antes. ¿Seguimos?")){resumir();save()}}

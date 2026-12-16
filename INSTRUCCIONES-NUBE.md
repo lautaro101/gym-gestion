@@ -38,3 +38,11 @@ Con `REQUIRE_ACCESS` en `1`, la nube solo atiende pedidos con el token firmado p
 ## Si tu proyecto es un Worker con archivos estáticos (no Pages)
 Cloudflare no deja agregar la base desde el panel. Por eso el proyecto trae `worker.js`, `wrangler.jsonc` y `.assetsignore`.
 En `wrangler.jsonc` hay que cambiar dos cosas: `TU-WORKER` por el nombre exacto de tu Worker, y `PEGAR-ACA-EL-ID-DE-LA-BASE` por el ID de la base `gym-gestion` (se ve en la página de la base, en D1).
+
+## Portal de las socias (links personales)
+Cada socia entra con un link personal, sin mail ni cuenta de Cloudflare. El link se crea desde la ficha del socio, en «Acceso al portal», y se manda por WhatsApp.
+
+- En `wrangler.jsonc`, `run_worker_first` tiene que incluir `"/socio"` y `"/socio/*"`.
+- En Cloudflare Access hay que dejar **públicas** estas dos rutas: `/socio/*` y `/api/socio/*`. Todo lo demás sigue protegido. Se hace con una segunda aplicación de Access con política **Bypass** para esas dos rutas.
+- Lo que ve una socia sale solo de `/api/socio/yo` y es únicamente su nombre. Los datos del gimnasio y los links de las demás socias no se pueden pedir desde ahí.
+- Para cortar un acceso o cambiarlo: ficha del socio → «Acceso al portal» → «Cortar acceso» o «Link nuevo».

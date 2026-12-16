@@ -1,9 +1,10 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.7.1";
-self.APP_NOVEDADES = "Ahora la administración está protegida con Cloudflare Access: solo entran los mails autorizados y la nube comprueba la firma de cada pedido. Si se vence la sesión, arriba aparece «Sesión vencida»: tocalo y la app te pide el mail de nuevo. También se arregló la instalación de la app para que siga funcionando con la protección activada.";
+self.APP_VERSION = "1.8.0";
+self.APP_NOVEDADES = "En la ficha de cada socio hay una sección nueva, «Acceso al portal»: creás un link personal con su nombre y se lo mandás por WhatsApp. Cuando la socia lo abre, ve su nombre en una pantalla pensada para el celular. Podés generar un link nuevo o cortar el acceso cuando quieras. Por ahora la pantalla solo saluda; la rutina viene en la próxima versión.";
 self.APP_HISTORIAL = [
+  ["1.8.0", "En la ficha de cada socio hay una sección nueva, «Acceso al portal»: creás un link personal con su nombre y se lo mandás por WhatsApp. Cuando la socia lo abre, ve su nombre en una pantalla pensada para el celular. Podés generar un link nuevo o cortar el acceso cuando quieras. Por ahora la pantalla solo saluda; la rutina viene en la próxima versión."],
   ["1.7.1", "Ahora la administración está protegida con Cloudflare Access: solo entran los mails autorizados y la nube comprueba la firma de cada pedido. Si se vence la sesión, arriba aparece «Sesión vencida»: tocalo y la app te pide el mail de nuevo. También se arregló la instalación de la app para que siga funcionando con la protección activada."],
   ["1.7.0", "Ahora al abrir la app aparece una pantalla de entrada con la pesa del gimnasio. Además se puede instalar como app en la PC y en el celular: en Ajustes hay una sección «Instalar la app» y, cuando el navegador lo permite, aparece un aviso abajo con el botón «Instalar»."],
   ["1.6.0", "Ahora los datos se sincronizan con la nube. Arriba ves el estado («Sincronizado», «Pendiente» o «Sin conexión»). Podés usar la app desde varios celulares o computadoras y todos ven lo mismo. Si no hay internet, los cambios se suben solos al volver la señal."],

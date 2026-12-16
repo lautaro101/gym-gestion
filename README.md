@@ -14,3 +14,7 @@ Arriba a la derecha hay un botón "Ayuda" con los pasos para las tareas de todos
 ## Nube (Cloudflare)
 
 La app se sincroniza con una base D1 por medio de `functions/api/sync.js`. Los pasos para activarla están en `INSTRUCCIONES-NUBE.md`.
+
+## Portal de las socias
+
+En la ficha de cada socio, en "Acceso al portal", se crea un link personal y se manda por WhatsApp. La pantalla de las socias está en la carpeta `socio/` y la lógica en `functions/api/accesos.js`. Los pasos de Cloudflare están en `INSTRUCCIONES-NUBE.md`.
