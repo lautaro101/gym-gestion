@@ -50,7 +50,33 @@ button:disabled{opacity:.45;cursor:default}
 .ley span{font-size:.8rem;border-radius:99px;padding:2px 10px;color:#000}
 .rec{margin:8px 0 0;padding:0;list-style:none;font-size:.92rem}.rec li{padding:4px 0}
 .pie .bien{color:#17603f;font-weight:600}.pie .mal{color:var(--malo)}
-.credito{text-align:center;font-size:.8rem;color:#c9d5ea;opacity:.8;margin:18px 0 0}
+.hoy-fila{display:flex;gap:8px;margin:6px 0 14px}
+.hoy-fila button{flex:1;margin:0;padding:12px 4px;background:#e8eef7;color:var(--texto);font-weight:700;min-height:48px}
+.hoy-fila button[aria-pressed=true]{background:var(--fondo);color:#fff}
+.hoy-lt{display:block;font-weight:600;margin:10px 0 0}
+.hoy-res{color:var(--texto);font-weight:600;margin:4px 0 8px}
+.hoy-av{font-size:.85rem;margin:8px 0 0}
+.hoy-mal{color:var(--malo);font-size:.85rem;margin:4px 0 0}
+.desafio{background:#fff3d6;border-radius:12px;padding:8px 10px;margin:-4px -6px}
+.credito{text-align:center;font-size:.8rem;color:#c9d5ea;opacity:.8;margin:18px 0 76px}
+.cuota{background:#fff3d6;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.cuota.venc{background:#fde4e1}
+.cuota p{margin:0;font-weight:600;color:#6b4a00}
+.cuota.venc p{color:#8a1c14}
+.d-fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:50;margin:0;padding:14px 18px;border-radius:99px;background:#1d6a50;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+.d-fab.on{background:#f2b705;color:#14213a}
+.d-fab.fin{background:#b3261e;animation:dPulso .6s 4}
+@keyframes dPulso{50%{transform:scale(1.1)}}
+.d-hoja{position:fixed;left:12px;right:12px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px);max-width:436px;margin:0 auto;z-index:50;background:#fff;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center}
+.d-hoja[hidden]{display:none}
+.d-t{font-weight:600;color:var(--suave);font-size:.9rem}
+.d-n{font-size:2.8rem;font-weight:800;line-height:1.2;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.d-fila{display:flex;gap:8px}
+.d-fila button{flex:1;margin:0;padding:12px 6px;background:#e8eef7;color:var(--texto);font-weight:700}
+.d-fila button.sel{outline:3px solid #1d6a50}
+.d-pie{display:flex;gap:8px;margin-top:8px}
+.d-pie button{flex:1;margin:0;padding:10px}
+.d-pie .d-stop{background:var(--malo)}
 #splash{position:fixed;inset:0;z-index:9999;background:#1c3556;color:#f1f5ef;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .5s ease,visibility .5s}
 #splash.fuera{opacity:0;visibility:hidden}
 #splash svg{width:200px;height:200px;overflow:visible}
@@ -101,7 +127,8 @@ button:disabled{opacity:.45;cursor:default}
     m.appendChild(c);
   }
   function fecha(iso) { var d = new Date(iso); if (isNaN(d)) return ""; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(); }
-  var TOKEN = "";
+  var TOKEN = "", J = null, ELEG = { e: "", m: 0 }, AVISO_LL = "", DESAFIO = "Desafío extra: ";   // ELEG: cómo viene hoy (e: f a full, n normal, c cansada · m: minutos)
+  function hoyYmd() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   var BASE = ["M94 36 C80 38 66 40 58 50 L60 74 C64 90 72 106 79 120 L84 126 H116 L121 120 C128 106 136 90 140 74 L142 50 C134 40 120 38 106 36 Z", "M80 118 H120 L125 136 H75 Z", "M53 98 C50 110 48 122 49 132 L58 134 C60 122 62 110 63 98 Z", "M80 194 C78 206 79 216 82 226 L93 226 C96 216 97 206 97 194 Z"];
   var FRENTE = [["hombros", "M80 38 C70 36 60 40 56 50 C54 58 58 64 64 64 C66 54 72 48 82 46 Z", 1], ["pecho", "M99 44 C92 42 84 44 80 48 C74 52 70 60 72 68 C80 72 92 72 99 68 Z", 1],
   ["biceps", "M56 66 C52 74 51 86 53 96 L63 96 C65 86 66 74 66 66 Z", 1], ["core", "M82 74 H118 V104 C118 112 110 120 100 120 C90 120 82 112 82 104 Z", 0],
@@ -161,7 +188,136 @@ button:disabled{opacity:.45;cursor:default}
     var lim = Date.now() - 8 * 3600000;
     return (j.hechos || []).filter(function (h) { return h.ts > lim && ((d.id && h.dia === d.id) || h.dn === d.n); })[0] || null;
   }
+  function cuotaAviso(r) {
+    if (!r || typeof r.v !== "string") return null;
+    var txt, venc = false;
+    if (!r.v) { txt = "Tu cuota está pendiente de pago. Hablá con el gimnasio cuando puedas."; venc = true; }
+    else {
+      var hoy = new Date(), h = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      var p = r.v.split("-"), v = new Date(+p[0], +p[1] - 1, +p[2]);
+      var dd = Math.round((v - h) / 864e5), f = p[2] + "/" + p[1];
+      if (dd < 0) { txt = "Tu cuota venció el " + f + ". Pasá por el gimnasio para renovarla."; venc = true; }
+      else if (dd === 0) txt = "Tu cuota vence hoy.";
+      else if (dd === 1) txt = "Tu cuota vence mañana (" + f + ").";
+      else if (dd <= 7) txt = "Tu cuota vence el " + f + " (en " + dd + " días).";
+      else return null;
+    }
+    var c = el("div", "card cuota" + (venc ? " venc" : "")); c.setAttribute("role", "status"); c.appendChild(el("p", "", txt)); return c;
+  }
+
+  /* Temporizador de descanso entre series: botón flotante, suena y vibra al terminar */
+  function descanso() {
+    if (document.getElementById("desc")) return;
+    var fin = 0, ctx = null, lock = null, tick = null, ultimo = 90;
+    try { ultimo = +localStorage.getItem("socia_desc") || 90; } catch (e) {}
+    var fmt = function (s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); };
+    var raiz = el("div"); raiz.id = "desc";
+    var fab = el("button", "d-fab", "⏱ Descanso"); fab.type = "button"; fab.setAttribute("aria-label", "Temporizador de descanso");
+    var hoja = el("div", "d-hoja"); hoja.hidden = true;
+    var cuenta = el("div", "d-n", fmt(ultimo));
+    var fila = el("div", "d-fila"), botones = [];
+    [60, 90, 120].forEach(function (seg) {
+      var b = el("button", seg === ultimo ? "sel" : "", fmt(seg)); b.type = "button"; b.onclick = function () { arrancar(seg); }; botones.push(b); fila.appendChild(b);
+    });
+    var pie = el("div", "d-pie");
+    var parar = el("button", "d-stop", "Parar"); parar.type = "button"; parar.onclick = function () { reset(); };
+    var cerrar = el("button", "", "Cerrar"); cerrar.type = "button"; cerrar.onclick = function () { hoja.hidden = true; };
+    pie.appendChild(parar); pie.appendChild(cerrar);
+    hoja.appendChild(el("div", "d-t", "Descanso entre series")); hoja.appendChild(cuenta); hoja.appendChild(fila); hoja.appendChild(pie);
+    raiz.appendChild(hoja); raiz.appendChild(fab); document.body.appendChild(raiz);
+    fab.onclick = function () { hoja.hidden = !hoja.hidden; };
+
+    function pantalla(on) {
+      try {
+        if (on && navigator.wakeLock && !lock) navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, function () {});
+        if (!on && lock) { lock.release(); lock = null; }
+      } catch (e) {}
+    }
+    function reset() {
+      clearInterval(tick); fin = 0; pantalla(false);
+      fab.textContent = "⏱ Descanso"; fab.className = "d-fab"; cuenta.textContent = fmt(ultimo);
+    }
+    function pitidos() {
+      try {
+        if (!ctx) return;
+        [0, 0.35, 0.7].forEach(function (d, i) {
+          var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d;
+          o.frequency.value = i === 2 ? 1175 : 880; o.connect(g); g.connect(ctx.destination);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+          o.start(t); o.stop(t + 0.3);
+        });
+      } catch (e) {}
+    }
+    function terminar() {
+      clearInterval(tick); fin = 0; pantalla(false);
+      cuenta.textContent = "¡Listo!"; fab.textContent = "¡Listo!"; fab.className = "d-fab fin";
+      pitidos(); try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]); } catch (e) {}
+      setTimeout(function () { if (!fin) reset(); }, 6000);
+    }
+    function act() {
+      var rest = Math.ceil((fin - Date.now()) / 1000);
+      if (rest <= 0) return terminar();
+      cuenta.textContent = fmt(rest); fab.textContent = "⏱ " + fmt(rest); fab.className = "d-fab on";
+    }
+    function arrancar(seg) {
+      ultimo = seg; try { localStorage.setItem("socia_desc", String(seg)); } catch (e) {}
+      botones.forEach(function (b, i) { b.className = [60, 90, 120][i] === seg ? "sel" : ""; });
+      try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
+      clearInterval(tick); fin = Date.now() + seg * 1000; pantalla(true); tick = setInterval(act, 250); act();
+    }
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && fin) { act(); pantalla(true); } });
+  }
+
+  /* «¿Cómo venís hoy?»: solo aparece si la dueña lo activó. Recorta los ejercicios según el tiempo, resta series si viene cansada y suma un desafío si viene a full */
+  function opcionTiempo(H) { var o = null; (H.t || []).forEach(function (x) { if (x.m === ELEG.m) o = x; }); return o; }
+  function ajustar(H, d) {
+    var l = d.ej, o = opcionTiempo(H);
+    if (o && o.n > 0 && l.length > o.n) l = l.slice(0, o.n);
+    if (ELEG.e === "c" && H.r > 0) l = l.map(function (e) {
+      if (!(e.s > 1)) return e;
+      var s2 = Math.max(1, e.s - H.r), c = {}; for (var k in e) c[k] = e[k];
+      c.s = s2; c.t = e.t ? e.t.replace(/^\d+ ×/, s2 + " ×") : e.t; return c;
+    });
+    return l;
+  }
+  function resumenHoy(H) {
+    var p = [], o = opcionTiempo(H);
+    if (o && o.n > 0) p.push("quedan los primeros " + o.n + " ejercicios de cada día");
+    if (ELEG.e === "c" && H.r > 0) p.push(H.r === 1 ? "una serie menos en cada ejercicio" : H.r + " series menos en cada ejercicio");
+    if (ELEG.e === "f") p.push("sumamos un desafío extra al final");
+    if (!ELEG.e && !ELEG.m) return "";
+    if (!p.length) return "Tenés tu rutina completa.";
+    var t = p.join(", "); return "Rutina de hoy: " + t.charAt(0) + t.slice(1) + ".";
+  }
+  function avisarLlegada() {
+    AVISO_LL = "";
+    fetch("/api/socio/llegada", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: TOKEN, f: hoyYmd(), e: ELEG.e, m: ELEG.m }) })
+      .then(function (r) { if (!r.ok) throw new Error(); })
+      .catch(function () { AVISO_LL = "No pudimos avisar al gimnasio cómo venís, pero tu rutina de hoy ya está ajustada."; var e = document.getElementById("hoyMal"); if (e) e.textContent = AVISO_LL; });
+  }
+  function repintar() { var y = window.pageYOffset; pintar(J); window.scrollTo(0, y); }
+  function tarjetaHoy(H) {
+    var c = el("div", "card"); c.appendChild(el("h2", "", "¿Cómo venís hoy?"));
+    c.appendChild(el("p", "", "Elegí cómo llegás y tu rutina de hoy se acomoda."));
+    function fila(titulo, opciones, actual, al) {
+      c.appendChild(el("span", "hoy-lt", titulo));
+      var f = el("div", "hoy-fila");
+      opciones.forEach(function (o) {
+        var b = el("button", "", o[1]); b.type = "button"; b.setAttribute("aria-pressed", String(actual === o[0]));
+        b.onclick = function () { al(actual === o[0] ? "" : o[0]); }; f.appendChild(b);
+      });
+      c.appendChild(f);
+    }
+    fila("Energía", [["f", "A full"], ["n", "Normal"], ["c", "Cansada"]], ELEG.e, function (v) { ELEG.e = v; avisarLlegada(); repintar(); });
+    if ((H.t || []).length) fila("Tiempo", H.t.map(function (x) { return [x.m, x.m + " min"]; }), ELEG.m, function (v) { ELEG.m = v || 0; avisarLlegada(); repintar(); });
+    var rs = resumenHoy(H); if (rs) c.appendChild(el("p", "hoy-res", rs));
+    var mal = el("p", "hoy-mal", AVISO_LL); mal.id = "hoyMal"; c.appendChild(mal);
+    c.appendChild(el("p", "hoy-av", "Si algo te duele, no lo fuerces y avisale a la profe. Esto solo cambia cuántos ejercicios y series hacés."));
+    return c;
+  }
+
   function pintar(j) {
+    J = j;
     var primero = String(j.nombre || "").trim().split(/\s+/)[0] || "";
     document.title = "Hola, " + primero;
     if (window.splashNombre) window.splashNombre(primero);
@@ -173,6 +329,10 @@ button:disabled{opacity:.45;cursor:default}
     var delDia = dias.filter(esHoy);
     cab.appendChild(el("p", "", dias.length ? conSem ? (delDia.length ? "Hoy te toca: " + delDia.map(function (d) { return d.n; }).join(" + ") + "." : "Hoy no tenés entrenamiento: es día de descanso.") : "Esta es tu rutina" + (r.g ? " de " + r.g : "") + "." : "Todavía no tenés una rutina cargada. Cuando el gimnasio la cargue, la vas a ver acá."));
     m.appendChild(cab);
+    var cu = cuotaAviso(r); if (cu) m.appendChild(cu);
+    var H = r && r.hoy && r.hoy.on && dias.length && (!conSem || delDia.length) ? r.hoy : null;   // «¿Cómo venís hoy?» activado por la dueña
+    if (H && ELEG.m && !opcionTiempo(H)) ELEG.m = 0;   // si la dueña cambió los minutos, la opción vieja ya no vale
+    if (H) m.appendChild(tarjetaHoy(H));
     if (dias.length) { m.appendChild(tarjetaSemana(j)); m.appendChild(tarjetaMapa(j, dias)); }
     var otros = el("div"), vTodo = null;
     if (conSem && dias.length > delDia.length) {
@@ -182,17 +342,21 @@ button:disabled{opacity:.45;cursor:default}
     dias.forEach(function (d, i) {
       var det = el("details", "card"); if (conSem ? esHoy(d) : (dias.length === 1 || i === 0)) det.open = true;
       var hecho = hechoReciente(j, d), hechos = hecho ? hecho.ej : [];
+      var lista = H && esHoy(d) ? ajustar(H, d) : d.ej;   // lo que se muestra hoy en este día
+      if (H && ELEG.e === "f" && d === delDia[0]) lista = lista.concat([{ n: DESAFIO + H.d, desafio: H.d }]);   // a full: el desafío extra aparece siempre
       var sm = el("summary"); sm.appendChild(el("h2", "", d.n || ("Día " + (i + 1))));
-      var der = el("small", "", d.ej.length + (d.ej.length === 1 ? " ejercicio" : " ejercicios"));
+      var cant = lista.filter(function (e) { return !e.desafio; }).length;
+      var der = el("small", "", cant + (cant === 1 ? " ejercicio" : " ejercicios"));
       if (hecho) { der = el("span", "ok", "Hecho " + hora(hecho.ts)); }
       sm.appendChild(der);
       det.appendChild(sm);
-      var ul = el("ul", "lista"), cajas = [];
-      d.ej.forEach(function (e) {
+      var ul = el("ul", "lista"), cajas = [], hechosMarcados = [];
+      lista.forEach(function (e) {
         var li = el("li"), lb = el("label"), cb = el("input"), sp = el("span");
         cb.type = "checkbox"; cb.checked = hechos.indexOf(e.n) >= 0; cb.disabled = !!hecho;
-        cb.setAttribute("aria-label", "Hice " + e.n); cajas.push([cb, e.n]);
-        sp.appendChild(el("b", "", e.n));
+        cb.setAttribute("aria-label", "Hice " + (e.desafio ? "el desafío extra" : e.n)); cajas.push([cb, e.n]);
+        if (e.desafio) { sp.className = "desafio"; sp.appendChild(el("b", "", "Desafío extra")); sp.appendChild(el("span", "t", e.desafio)); }
+        else sp.appendChild(el("b", "", e.n));
         if (e.t) sp.appendChild(el("span", "t", e.t));
         if (e.m) sp.appendChild(el("span", "mus", e.m));
         lb.appendChild(cb); lb.appendChild(sp); li.appendChild(lb); ul.appendChild(li);
@@ -204,13 +368,15 @@ button:disabled{opacity:.45;cursor:default}
       cajas.forEach(function (c) { c[0].onchange = act; });
       todos.onclick = function () { cajas.forEach(function (c) { c[0].checked = true; }); act(); };
       btn.onclick = function () {
-        var lista = cajas.filter(function (c) { return c[0].checked; }).map(function (c) { return c[1]; });
-        if (!lista.length) return;
+        var marcados = cajas.filter(function (c) { return c[0].checked; }).map(function (c) { return c[1]; });
+        if (!marcados.length) return;
+        hechosMarcados = marcados;
         btn.disabled = true; msg.className = "msg"; msg.textContent = "Guardando…";
-        fetch("/api/socio/hice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: TOKEN, dia: d.id || "", dn: d.n || "", ej: lista }) })
+        fetch("/api/socio/hice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: TOKEN, dia: d.id || "", dn: d.n || "", ej: marcados }) })
           .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
           .then(function (x) {
             cajas.forEach(function (c) { c[0].disabled = true; });
+            J.hechos = J.hechos || []; J.hechos.unshift({ dia: d.id || "", dn: d.n || "", ej: hechosMarcados.slice(), ts: x.ts || Date.now() });
             todos.hidden = true; btn.hidden = true;
             msg.className = "msg bien"; msg.textContent = "¡Listo! Avisamos al gimnasio que entrenaste.";
             var ok = el("span", "ok", "Hecho " + hora(x.ts || Date.now())); sm.replaceChild(ok, der);
@@ -241,6 +407,7 @@ button:disabled{opacity:.45;cursor:default}
       else { pie.appendChild(todos); pie.appendChild(btn); act(); }
       pie.appendChild(msg); if (pie.__d) pie.appendChild(pie.__d); det.appendChild(pie); (esHoy(d) ? m : otros).appendChild(det);
     });
+    if (dias.length) descanso();
     if (vTodo) { m.appendChild(vTodo); m.appendChild(otros); }
     if (dias.length && j.actualizado) m.appendChild(el("p", "fecha", "Actualizada el " + fecha(j.actualizado)));
   }
@@ -253,7 +420,11 @@ button:disabled{opacity:.45;cursor:default}
       if (r.status === 404) { if (window.splashNombre) window.splashNombre(""); aviso("error", "Este link no sirve", "Puede que se haya cortado o que esté mal copiado. Pedile uno nuevo al gimnasio."); return null; }
       if (!r.ok) throw new Error("error");
       return r.json();
-    }).then(function (j) { if (j) pintar(j); })
+    }).then(function (j) {
+      if (!j) return;
+      var ll = j.llegada; ELEG = ll && ll.f === hoyYmd() ? { e: ll.e || "", m: +ll.m || 0 } : { e: "", m: 0 };   // lo que eligió hoy se mantiene si vuelve a abrir el link
+      pintar(j);
+    })
       .catch(function () { aviso("error", "No pudimos conectarnos", "Revisá tu internet y probá de nuevo.", true); });
   }
   cargar();

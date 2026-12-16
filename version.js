@@ -1,9 +1,16 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.14.1";
-self.APP_NOVEDADES = "Actualicé la Ayuda: ahora explica cómo asignar los días de la semana a cada día de la rutina, qué ve el socio en su link (saludo, lo de hoy y día de descanso) y que al borrar un entrenamiento también desaparece de su link.";
+self.APP_VERSION = "1.19.0";
+self.APP_NOVEDADES = "Nueva opción, apagada de fábrica: «¿Cómo venís hoy?». Al abrir la app te pregunta si querés activarla, y en Ajustes elegís los minutos, cuántos ejercicios quedan con cada uno y cuántas series se restan si viene cansada. Ya activada, cada socia elige en su link cómo viene (a full, normal o cansada) y cuánto tiempo tiene, y su rutina de hoy se acomoda sola. Si elige A full, aparece siempre un desafío extra. En Hoy ves cómo llegó cada una, para saber a quién acompañar.";
 self.APP_HISTORIAL = [
+  ["1.19.0", "Nueva opción, apagada de fábrica: «¿Cómo venís hoy?». Al abrir la app te pregunta si querés activarla, y en Ajustes elegís los minutos, cuántos ejercicios quedan con cada uno y cuántas series se restan si viene cansada. Ya activada, cada socia elige en su link cómo viene (a full, normal o cansada) y cuánto tiempo tiene, y su rutina de hoy se acomoda sola. Si elige A full, aparece siempre un desafío extra. En Hoy ves cómo llegó cada una, para saber a quién acompañar."],
+  ["1.18.0", "Al cargar rutina a varias ahora podés crear una rutina nueva ahí mismo, con sus ejercicios y los días de la semana de cada una."],
+  ["1.17.0", "En Socios podés cargar una rutina a varias a la vez: elegís una plantilla o la rutina de otra socia, marcás quiénes la reciben y decidís si se agrega o reemplaza. Quienes tienen link la ven ahí."],
+  ["1.16.0", "En Cuotas hay una lista de cobranza (vencidos y por vencer, con WhatsApp y marca de avisado) y un resumen del mes: cobrado contra el mes anterior, altas, bajas y quién hace más de 15 días que no viene. Además, los avisos sobre copias de seguridad ahora tienen en cuenta la nube."],
+  ["1.15.2", "El aviso de novedades ahora muestra las versiones desde la 1.10.0 hasta la actual."],
+  ["1.15.1", "Si te salteaste actualizaciones, el aviso de novedades ahora muestra todas las versiones que te faltaban, en orden, y no solo la última."],
+  ["1.15.0", "Tres novedades: en Hoy ves quién ya entrenó (y a qué hora); en el link de la socia aparece un aviso si su cuota está vencida, pendiente o por vencer; y en su rutina tiene un temporizador de descanso (1:00, 1:30 o 2:00) que suena y vibra al terminar."],
   ["1.14.1", "Actualicé la Ayuda: ahora explica cómo asignar los días de la semana a cada día de la rutina, qué ve el socio en su link (saludo, lo de hoy y día de descanso) y que al borrar un entrenamiento también desaparece de su link."],
   ["1.14.0", "Ahora podés marcar qué días de la semana toca cada día de la rutina (Lun, Mar, Mié…) en Editar rutina. En su link, la socia ve solo el entrenamiento de hoy y puede abrir el resto con «Ver toda la rutina». Si no marcás nada, ve toda la rutina como antes."],
   ["1.13.1", "En el link de la socia, la pantalla de entrada ahora la saluda por su nombre: «Hola, Ana» con «Buen día», «Buenas tardes» o «Buenas noches» según la hora."],

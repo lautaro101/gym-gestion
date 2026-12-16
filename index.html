@@ -357,33 +357,82 @@ const TABS=[["hoy","Hoy"],["socios","Socios"],["asis","Asistencia"],["cuotas","C
 function vHoy(){const f=ymd(),a=activos(),venc=a.filter(s=>!s.ven||dias(s.ven)<0),prox=a.filter(s=>s.ven&&dias(s.ven)>=0&&dias(s.ven)<=7),n=D.asis.filter(x=>x.f===f).length,
  dn=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][new Date().getDay()];
  const lista=(t,l)=>l.length?`<section class="card"><h3>${t}</h3>${l.map(s=>fila(s,wa(s)+cobB(s))).join("")}</section>`:"";
- return avisoNov()+avisoBk()+`<section class="hero"><p class="sal">${dn} ${f.slice(8)}/${f.slice(5,7)}</p><h2>${a.length} socios activos</h2><div class="num"><b>${n}</b><span>entradas<br>hoy</span></div><p class="pie">Cobrado hoy: ${$(D.pagos.filter(p=>p.f===f).reduce((t,p)=>t+p.m,0))} · este mes: ${$(mesDe(f))} · Vencidos: ${venc.length} · Por vencer: ${prox.length}</p></section>`+
- lista("Vencidos o sin pago",venc)+lista("Vencen en los próximos 7 días",prox)+(a.length?"":`<p class="vacio">Todavía no hay socios. Cargá el primero en Socios.</p>`)}
-function vSocios(){return `<section class="card"><button class="pri" data-a="nuevo">+ Nuevo socio</button></section>
+ const hm=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+ const ent=a.flatMap(s=>sesS(s).filter(x=>x.f===f&&x.fin).map(x=>({s,x}))).sort((p,q)=>q.x.fin-p.x.fin);
+ const entC=ent.length?`<section class="card"><h3>Entrenaron hoy (${ent.length})</h3>${ent.map(({s,x})=>`<div class="fila"><div class="tx"><span>${esc(s.n)}</span><small>${esc(x.dn||"Entrenamiento")} · ${hm(x.fin)}${x.w?" · lo confirmó desde su link":""}</small></div></div>`).join("")}</section>`:"";
+ return avisoNov()+avisoBk()+avisoHoy()+`<section class="hero"><p class="sal">${dn} ${f.slice(8)}/${f.slice(5,7)}</p><h2>${a.length} socios activos</h2><div class="num"><b>${n}</b><span>entradas<br>hoy</span></div><p class="pie">Cobrado hoy: ${$(D.pagos.filter(p=>p.f===f).reduce((t,p)=>t+p.m,0))} · este mes: ${$(mesDe(f))} · Vencidos: ${venc.length} · Por vencer: ${prox.length}</p></section>`+
+ llC(hm)+entC+lista("Vencidos o sin pago",venc)+lista("Vencen en los próximos 7 días",prox)+(a.length?"":`<p class="vacio">Todavía no hay socios. Cargá el primero en Socios.</p>`)}
+/* Cargar una rutina a varias socias de una vez */
+let mv=null;   // {src, sel:Set, modo, links:Set|null}
+const conRut=s=>(s.rut||[]).some(d=>d.ej&&d.ej.length);
+let mvB=[];   // rutina nueva que se está armando (se conserva si salís de la pantalla)
+const SEM=[[1,"Lun"],[2,"Mar"],[3,"Mié"],[4,"Jue"],[5,"Vie"],[6,"Sáb"],[0,"Dom"]];
+function vNuevaRut(){const ops=GRUPOS.map(g=>`<optgroup label="${esc(g)}">${BIB.map((x,i)=>x.g===g?`<option value="${i}">${esc(x.n)}</option>`:"").join("")}</optgroup>`).join("");
+ const num=(d,e,k,t)=>`<label><small>${t}</small><input type="number" min="1" max="100" value="${e[k]}" data-c="mvnum" data-d="${d.id}" data-e="${e.id}" data-k="${k}"></label>`;
+ return mvB.map(d=>`<section class="card"><label class="lt">Nombre del día</label><input value="${esc(d.n)}" maxlength="40" data-c="mvnom" data-d="${d.id}" aria-label="Nombre del día">
+ <label class="lt">Qué días de la semana</label><div class="chips">${SEM.map(([w,t])=>`<button class="chip${d.sem.includes(w)?" on":""}" data-a="mvsem" data-d="${d.id}" data-w="${w}" aria-pressed="${d.sem.includes(w)}">${t}</button>`).join("")}</div>
+ ${d.ej.map(e=>`<div class="fila"><div class="tx"><span>${esc(e.n)}</span></div><button class="x" data-a="mvdej" data-d="${d.id}" data-e="${e.id}">Quitar</button></div><div class="fila-b">${num(d,e,"s","Series")}${num(d,e,"a","Reps desde")}${num(d,e,"b","Reps hasta")}</div>`).join("")}
+ <select data-c="mvej" data-d="${d.id}" aria-label="Agregar ejercicio"><option value="">+ Agregar ejercicio…</option>${ops}</select><button class="x" data-a="mvddia" data-d="${d.id}">Borrar este día</button></section>`).join("")+`<section class="card"><button data-a="mvdia">+ Agregar día</button></section>`}
+function vMasivo(){const L=activos().sort(alfa),o=(v,t,a)=>`<option value="${v}"${v===a?" selected":""}>${esc(t)}</option>`,n=mv.sel.size;
+ return `<section class="card"><h3>Cargar rutina a varias</h3><label class="lt">1. Qué rutina</label><select data-c="mvsrc" aria-label="Qué rutina">${o("","Elegí una rutina…",mv.src)}${o("n","✚ Crear una rutina nueva",mv.src)}<optgroup label="Plantillas">${Object.keys(PLANS).map(k=>o("p:"+k,PLANS[k].t,mv.src)).join("")}</optgroup><optgroup label="Copiar la de">${L.filter(conRut).map(x=>o("s:"+x.id,x.n,mv.src)).join("")}</optgroup></select>
+ <label class="lt">Si ya tiene rutina</label><select data-c="mvmodo" aria-label="Si ya tiene rutina">${o("add","Agregar al final (no borra nada)",mv.modo)}${o("rep","Reemplazar la que tiene",mv.modo)}</select>
+ <div class="fila-b"><button class="pri chico" data-a="mvok">Cargar a ${n}</button><button data-a="mvsalir">Cancelar</button></div></section>
+ ${mv.src==="n"?vNuevaRut():""}<section class="card"><h3>2. A quiénes <small>${n} elegidos</small></h3><div class="fila-b"><button data-a="mvsin">Las que no tienen rutina</button><button data-a="mvtodas">Todas</button><button data-a="mvnada">Ninguna</button></div>
+ ${L.map(x=>{const on=mv.sel.has(x.id);return `<div class="fila"><div class="tx"><span>${esc(x.n)}</span><small>${conRut(x)?"Ya tiene rutina":"Sin rutina"}${mv.links?(mv.links.has(x.id)?" · con link":" · sin link"):""}</small></div><button class="chip${on?" on":""}" data-a="mvsel" data-id="${x.id}" aria-pressed="${on}">${on?"✓ Elegida":"Elegir"}</button></div>`}).join("")||`<p class="vacio">Sin socios cargados.</p>`}</section>`}
+async function mvLinks(){const m=mv;try{const r=await fetch("api/accesos/lista",{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(mv===m&&m){m.links=new Set((j.socios||[]).map(x=>x.id));render()}}catch(e){}}
+function mvCargar(){if(!mv.src)return alert("Primero elegí qué rutina cargar.");
+ const k=mv.src.slice(2),base=mv.src[0]==="s"?S(k):null,L=activos().filter(x=>mv.sel.has(x.id)&&x!==base);
+ if(mv.src==="n"&&(!mvB.length||mvB.some(d=>!d.ej.length)))return alert("La rutina nueva necesita al menos un día, y cada día al menos un ejercicio.");
+ if(!L.length)return alert("Elegí al menos un socio (distinto del que tiene la rutina original).");
+ const ya=L.filter(conRut).length,q=mv.modo==="rep"&&ya?" Se REEMPLAZA la rutina de "+ya+" que ya tenían una.":ya?" A "+ya+" que ya tenían una, los días se agregan al final.":"";
+ if(!confirm("¿Cargar la rutina a "+L.length+"?"+q))return;
+ L.forEach(x=>{if(mv.modo==="rep")x.rut=[];
+  const dias0=mv.src==="n"?mvB:base?rutS(base):null;
+  if(dias0)rutS(x).push(...dias0.map(d=>({...d,id:uid(),sem:(d.sem||[]).slice(),ej:d.ej.map(e=>({...e,id:uid()}))})));else cargarPlantilla(x,k)});
+ const sinLink=mv.links?L.filter(x=>!mv.links.has(x.id)).map(x=>x.n):[];
+ if(mv.src==="n")mvB=[];
+ mv=null;save();
+ alert("Listo: rutina cargada a "+L.length+"."+(sinLink.length?"\n\nTodavía sin link (crealo desde la ficha): "+sinLink.join(", "):""))}
+function vSocios(){if(mv)return vMasivo();return `<section class="card"><button class="pri" data-a="nuevo">+ Nuevo socio</button><button data-a="mvabrir">Cargar rutina a varias</button></section>
   <input id="q" type="search" placeholder="Buscar socio…" aria-label="Buscar socio">`+activos().sort(ord).map(s=>`<section class="card" data-q="${esc(norm(s.n))}">${fila(s,cobB(s)+verB(s))}</section>`).join("")+bajas()}
 const vNuevo=()=>`<section class="card"><h3>Nuevo socio</h3><form data-f="alta"><input name="n" placeholder="Nombre y apellido" required aria-label="Nombre"><input name="tel" placeholder="WhatsApp con código de área, sin 0 ni 15" inputmode="tel" aria-label="Teléfono"><select name="plan" aria-label="Plan">${opts()}</select><label class="lt">Vence el (si ya pagó; si no, dejalo vacío)</label><input name="ven" type="date" aria-label="Vencimiento"><div class="fila-b"><button class="pri chico">Agregar socio</button><button type="button" data-a="cobcancel">Cancelar</button></div></form></section>`;
 function vAsis(){const f=ymd(),hoy=D.asis.filter(x=>x.f===f),por=id=>hoy.find(x=>x.s===id);
  return `<input id="q" type="search" placeholder="Buscar socio para marcar entrada…" aria-label="Buscar socio"><section class="card"><h3>Entradas de hoy <small>${hoy.length}</small></h3>${activos().sort(alfa).map(s=>{const x=por(s.id);return `<div data-q="${esc(norm(s.n))}">${fila(s,verB(s)+(x?`<small>${x.h}</small><button class="x" data-a="quitaasis" data-id="${s.id}" aria-label="Quitar entrada de hoy">Quitar</button>`:`<button class="chip on" data-a="entro" data-id="${s.id}">Entró</button>`))}</div>`}).join("")||`<p class="vacio">Sin socios cargados.</p>`}</section>`}
+const avisado=s=>s.aviV===(s.ven||"sin");
+function cobranzaCard(){const l=activos().filter(s=>!s.ven||dias(s.ven)<=7).sort((a,b)=>(a.ven||"9999").localeCompare(b.ven||"9999"));
+ const pend=l.filter(s=>!avisado(s)).length;
+ return `<section class="card"><h3>Cobranza <small>${l.length?"falta avisar a "+pend:""}</small></h3>${[...l.filter(s=>!avisado(s)),...l.filter(avisado)].map(s=>`${fila(s,"")}<div class="fila-b">${wa(s)}<button data-a="avisado" data-id="${s.id}">${avisado(s)?"✓ Avisado "+fdm(s.aviF):"Marcar avisado"}</button>${cobB(s)}</div>`).join("")||`<p class="vacio">No hay cuotas vencidas ni por vencer.</p>`}</section>`}
+function resumenCard(){const f=ymd(),mes=f.slice(0,7),d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const ant=ymd(d).slice(0,7),dia=f.slice(8);
+ const total=mesDe(f),antes=D.pagos.filter(p=>p.f.slice(0,7)===ant&&p.f.slice(8)<=dia).reduce((t,p)=>t+p.m,0),dif=total-antes;
+ const altas=D.socios.filter(s=>(s.alta||"").slice(0,7)===mes).length,bj=D.socios.filter(s=>(s.baja||"").slice(0,7)===mes).length;
+ const ult=s=>[...D.asis.filter(x=>x.s===s.id).map(x=>x.f),...sesS(s).filter(x=>x.fin).map(x=>x.f)].sort().pop()||"";
+ const aus=activos().map(s=>({s,u:ult(s)})).filter(x=>{const r=x.u||x.s.alta;return !r||-dias(r)>15}).sort((a,b)=>a.u.localeCompare(b.u));
+ return `<section class="card"><h3>Resumen del mes</h3><table class="gtab"><tr><td>Cobrado este mes</td><td><b>${$(total)}</b></td></tr><tr><td>Mes anterior a esta altura</td><td>${$(antes)}</td></tr><tr><td>Diferencia</td><td>${dif<0?"−":"+"}${$(Math.abs(dif))}</td></tr><tr><td>Altas</td><td>${altas}</td></tr><tr><td>Bajas</td><td>${bj}</td></tr></table>
+ <details><summary>Hace más de 15 días que no vienen (${aus.length})</summary>${aus.map(({s,u})=>`<div class="fila"><div class="tx"><span>${esc(s.n)}</span><small>${u?"Última vez: "+fdm(u):"Sin entradas registradas"}</small></div>${verB(s)}</div>`).join("")||`<p class="vacio">Todos vinieron hace poco.</p>`}</details></section>`}
 function vCuotas(){const f=ymd(),m=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);m.push(ymd(d).slice(0,7))}
  const nom=id=>(D.socios.find(s=>s.id===id)||{n:"(socio borrado)"}).n;
- return `<section class="card"><h3>Ingresos por mes</h3><table class="gtab"><tr><th>Mes</th><th>Cobrado</th></tr>${m.map(k=>`<tr><td>${k.slice(5)}/${k.slice(0,4)}</td><td>${$(mesDe(k+"-01"))}</td></tr>`).join("")}</table></section>
+ return cobranzaCard()+resumenCard()+`<section class="card"><h3>Ingresos por mes</h3><table class="gtab"><tr><th>Mes</th><th>Cobrado</th></tr>${m.map(k=>`<tr><td>${k.slice(5)}/${k.slice(0,4)}</td><td>${$(mesDe(k+"-01"))}</td></tr>`).join("")}</table></section>
  ${porForma()}<section class="card"><h3>Últimos pagos</h3>${D.pagos.slice(0,30).map(p=>`<div class="fila"><div class="tx"><span>${esc(nom(p.s))}</span><small>${p.f.slice(8)}/${p.f.slice(5,7)} · ${esc(p.n)}${p.fp?" · "+esc(p.fp):""}</small></div><b>${$(p.m)}</b>${D.pagos.findIndex(x=>x.s===p.s)===D.pagos.indexOf(p)&&p.pv!==undefined?`<button class="x" data-a="anular" data-id="${p.id}">Anular</button>`:""}</div>`).join("")||`<p class="vacio">Sin pagos todavía.</p>`}</section>`}
 function instCard(){const I=self.GYM_INST;if(!I)return"";const e=I.estado();
  return `<section class="card"><h3>📲 Instalar la app</h3><p class="ayuda">${e.tipo==="app"?"✅ ":""}${esc(e.texto)}</p>${e.tipo==="boton"?`<button data-a="instalar">Instalar ahora</button>`:""}</section>`}
-function vPlanes(){return `<section class="card"><h3>Nombre del gimnasio</h3><input value="${esc(D.nom)}" placeholder="Ej: Gimnasio Fuerza" data-c="nom" aria-label="Nombre del gimnasio" maxlength="50"></section>`+verCard()+instCard()+D.planes.map(p=>`<section class="card"><div class="fila"><div class="tx"><span>${esc(p.n)}</span></div><button class="x" data-a="delp" data-id="${p.id}" aria-label="Borrar plan">Borrar</button></div><div class="fila-b"><label class="tx"><small>Precio ($)</small><input type="number" min="0" value="${p.p||""}" data-c="precio" data-id="${p.id}"></label><label class="tx"><small>Días que dura</small><input type="number" min="1" value="${p.d}" data-c="dias" data-id="${p.id}"></label></div></section>`).join("")+
- `<section class="card"><form data-f="nplan"><div class="fila-b"><input name="n" placeholder="Nuevo plan (ej: Pase libre)" required><button>Agregar plan</button></div></form></section>${espacioCard()}<section class="card"><button data-a="backup">Descargar copia de seguridad</button>${puedeCompartir()?`<button data-a="backupc">Compartir copia (Drive, WhatsApp, etc.)</button>`:""}<p class="ayuda">Los datos se guardan solo en este navegador. Si borrás el historial o cambiás de computadora, se pierden. Descargá una copia seguido y guardala en Drive o en un pendrive.</p><label class="lt">Restaurar desde una copia</label><input type="file" accept="application/json" data-c="restore" aria-label="Restaurar copia"></section>`}
+function vPlanes(){return `<section class="card"><h3>Nombre del gimnasio</h3><input value="${esc(D.nom)}" placeholder="Ej: Gimnasio Fuerza" data-c="nom" aria-label="Nombre del gimnasio" maxlength="50"></section>`+hoyCard()+verCard()+instCard()+D.planes.map(p=>`<section class="card"><div class="fila"><div class="tx"><span>${esc(p.n)}</span></div><button class="x" data-a="delp" data-id="${p.id}" aria-label="Borrar plan">Borrar</button></div><div class="fila-b"><label class="tx"><small>Precio ($)</small><input type="number" min="0" value="${p.p||""}" data-c="precio" data-id="${p.id}"></label><label class="tx"><small>Días que dura</small><input type="number" min="1" value="${p.d}" data-c="dias" data-id="${p.id}"></label></div></section>`).join("")+
+ `<section class="card"><form data-f="nplan"><div class="fila-b"><input name="n" placeholder="Nuevo plan (ej: Pase libre)" required><button>Agregar plan</button></div></form></section>${espacioCard()}<section class="card"><button data-a="backup">Descargar copia de seguridad</button>${puedeCompartir()?`<button data-a="backupc">Compartir copia (Drive, WhatsApp, etc.)</button>`:""}<p class="ayuda">${syRev>0?"Los datos se guardan en este aparato y en la nube. Igual conviene descargar una copia cada tanto y guardarla en Drive o en un pendrive.":"Los datos se guardan solo en este navegador. Si borrás el historial o cambiás de computadora, se pierden. Descargá una copia seguido y guardala en Drive o en un pendrive."}</p><label class="lt">Restaurar desde una copia</label><input type="file" accept="application/json" data-c="restore" aria-label="Restaurar copia"></section>`}
 /* Ayuda: cada tema es [título, párrafos]. Se muestra en una pantalla propia que se abre con el botón «Ayuda» de arriba. */
 const AYUDA=[
  ["Por dónde empezar",["Primero entrá a Ajustes. Poné el nombre del gimnasio y revisá los planes: el precio y los días que dura cada uno.","Después andá a Socios y cargá a cada persona."]],
  ["Cargar un socio",["En Socios tocá + Nuevo socio, completá el nombre y el WhatsApp (con código de área, sin 0 ni 15) y elegí el plan.","No te preocupes por el 15 ni por el 0: si los ponés, la app los saca sola. Si el número no sirve, te avisa antes de guardar.","Si el socio ya pagó, poné la fecha en que vence su cuota. Si todavía no pagó, dejala vacía.","Si ya tenés a alguien con el mismo nombre, la app te pregunta antes de cargarlo de nuevo. Si son dos personas distintas, seguí nomás.","Para cambiar un dato más tarde, tocá Rutina al lado del socio y después Editar. Ahí también cambiás el plan."]],
+ ["Cobranza y resumen del mes",["En Cuotas, arriba, está la lista de vencidos y por vencer. Mandá el aviso con WhatsApp y tocá Marcar avisado: pasa al final de la lista. Cuando cobrás, la marca se borra sola.","Debajo, el resumen compara lo cobrado con el mes anterior a la misma altura, cuenta altas y bajas y muestra quién hace más de 15 días que no viene."]],
+ ["Cargar una rutina a varias",["En Socios tocá Cargar rutina a varias. Elegí una plantilla, la rutina de un socio o Crear una rutina nueva (podés marcar qué días de la semana toca cada día) y marcá quiénes la reciben.","Por defecto los días se agregan a lo que ya tienen. Si elegís Reemplazar, se borra la rutina anterior.","Quien ya tiene link la ve sola cuando hay internet. A quien no lo tiene, hay que crearlo desde su ficha una sola vez."]],
  ["Cobrar una cuota",["Tocá Cobrar al lado del socio. Revisá el monto, la fecha del pago y la forma de pago, y tocá Registrar cobro. El vencimiento se corre solo, según los días del plan.","Si te equivocaste, andá a Cuotas y tocá Anular en el último pago de ese socio."]],
  ["Avisar por WhatsApp",["En Hoy ves los socios que tienen la cuota vencida o que vencen en los próximos 7 días. Tocá WhatsApp y se abre un mensaje ya escrito, solo tenés que enviarlo.","El botón aparece si el socio tiene el teléfono cargado."]],
+ ["Quién entrenó hoy",["En Hoy, debajo del resumen, ves la lista de los socios que ya entrenaron: qué día de la rutina hicieron y a qué hora.","Aparecen los que anotás vos en la app y los que confirman desde su link (dice «lo confirmó desde su link»). Si borrás un entrenamiento, sale de la lista."]],
+ ["Opción «¿Cómo venís hoy?»",["Es una opción que viene apagada. Cuando te aparezca el aviso en Hoy, elegí si querés activarla. También la prendés o la apagás en Ajustes.","Con la opción activada, cada socia, al abrir su link, elige cómo viene (a full, normal o cansada) y cuánto tiempo tiene. Su rutina de hoy se acomoda sola: si viene cansada, una serie menos por ejercicio; si tiene poco tiempo, quedan los primeros ejercicios de cada día; si viene a full, aparece un desafío extra. El desafío extra aparece siempre que elige A full.","En Ajustes elegís los minutos que ofrecés, cuántos ejercicios quedan con cada uno (0 quiere decir todos), cuántas series se restan si viene cansada y el texto del desafío extra.","En Hoy ves cómo llegó cada una: las que vienen cansadas aparecen primero, con la marca Acompañar. Es solo para el día de hoy.","La opción no toca dolores ni lesiones: en la pantalla de la socia hay un aviso para que, si algo le duele, hable con la profe. Necesita internet para publicar los cambios y que la socia tenga su link."]],
  ["Marcar la asistencia",["En Asistencia buscá al socio y tocá Entró cuando llega. Si lo marcaste por error, tocá Quitar.","La lista sale en orden alfabético.","Cuando un socio termina un entrenamiento, su entrada de ese día se marca sola. Y si lo confirma desde su link, también."]],
  ["Armar la rutina de un socio",["En Socios tocá Rutina al lado del socio. Si todavía no tiene, elegí una plantilla según cuántos días por semana va a entrenar.","También podés armar una propia: tocá Editar rutina, creá un día con Agregar día y sumá ejercicios desde la biblioteca o escribiendo el nombre.","En Editar rutina, en cada ejercicio podés cambiar las series, las repeticiones y cuántos kilos sumar cuando el socio llega al tope de repeticiones.","Si querés que el socio vea en su link solo lo que le toca cada día, en Editar rutina marcá, debajo del nombre de cada día, en qué días de la semana lo hace (por ejemplo Lun y Jue para Torso). Podés marcar más de uno."]],
  ["Anotar un entrenamiento",["En la ficha del socio elegí el día en Rutina de hoy y tocá Empezar. Anotá los kilos y las repeticiones de cada serie y tocá el tilde cuando la termine. Al final, tocá Terminar sesión.","La próxima vez la app te sugiere cuántos kilos usar, según lo que hizo la última vez."]],
  ["El mapa de recuperación",["En la ficha del socio, el mapa del cuerpo muestra en amarillo los músculos que todavía se están recuperando y en verde los que están listos para entrenar.","Tocá un músculo para ver cuántas horas faltan. El contorno oscuro marca lo que trabaja el día elegido.","Se va pintando solo con lo que el socio anota en la app y con lo que confirma desde su link."]],
  ["Darle su link al socio",["En la ficha del socio, en Acceso al portal, tocá Crear o ver el link y mandáselo por WhatsApp. Necesitás internet.","Desde ahí ve su rutina en el celular, sin instalar nada. Cuando cambiás la rutina, se actualiza sola en su link.","Si el link se filtra o querés cambiarlo, tocá Link nuevo: el anterior deja de funcionar. Con Cortar acceso, el socio deja de ver su rutina."]],
- ["Qué ve el socio en su link",["Al abrirlo, lo recibe una pantalla de bienvenida con su nombre y un saludo según la hora: Buen día, Buenas tardes o Buenas noches.","Después ve lo que le toca hoy. Si no le toca nada, le avisa que es día de descanso. Con Ver toda la rutina puede abrir los demás días.","Si no marcaste los días de la semana en su rutina, ve todos los días juntos.","También ve cuántos días entrenó esta semana y su mapa del cuerpo."]],
+ ["Qué ve el socio en su link",["Al abrirlo, lo recibe una pantalla de bienvenida con su nombre y un saludo según la hora: Buen día, Buenas tardes o Buenas noches.","Después ve lo que le toca hoy. Si no le toca nada, le avisa que es día de descanso. Con Ver toda la rutina puede abrir los demás días.","Si no marcaste los días de la semana en su rutina, ve todos los días juntos.","Si su cuota está vencida, pendiente o vence en los próximos 7 días, arriba le aparece un aviso. Se actualiza solo cuando cobrás.","Abajo a la derecha tiene un botón Descanso: toca 1:00, 1:30 o 2:00 y suena y vibra cuando pasó el tiempo.","También ve cuántos días entrenó esta semana y su mapa del cuerpo."]],
  ["Cuando el socio confirma su entrenamiento",["En su link, el socio tilda los ejercicios que hizo y toca Confirmar que lo hice. Ahí también ve cuántos días entrenó en la semana y su mapa del cuerpo.","Cuando abrís la app con internet, ese entrenamiento aparece en su historial, se marca su entrada del día y el mapa de la ficha se pinta con los músculos que trabajó.","Si se equivocó, tiene 10 minutos para tocar Me equivoqué, deshacer. Si ya pasó ese tiempo, borralo vos: en la ficha, en Últimos entrenamientos, tocá Borrar. Con eso también desaparece de su link. Si en ese momento no tenés internet, se avisa solo cuando vuelva la señal."]],
  ["Mandarle la rutina al socio",["En la ficha del socio, en Enviar rutina al socio, elegí toda la rutina o un solo día.","Con WhatsApp se arma un mensaje con los ejercicios. Con Imprimir / PDF se abre una hoja con una columna para anotar el peso; ahí elegí Guardar como PDF si querés el archivo.","Si la hoja no se abre, permití las ventanas emergentes del navegador para esta página."]],
  ["Planes y precios",["En Ajustes podés cambiar el precio y los días de cada plan, agregar planes nuevos o borrar los que no uses.","Un plan no se puede borrar si todavía tiene socios. Primero cambialos de plan."]],
@@ -664,6 +713,35 @@ function vSesion(s,A){return `<button class="link" data-a="volver">Volver</butto
  return `<section class="card"><div class="fila"><div class="tx"><span>${esc(e.n)}</span><small>${ex?(Math.round(ex.s)||3)+" × "+rg(ex).join("–"):""}${p?" · "+esc(p.hint):""}</small></div></div>`+e.s.map((x,si)=>`<div class="serie"><span>${si+1}</span><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="${x.k||""}" data-c="k" data-e="${ei}" data-s="${si}" aria-label="Kilos de la serie ${si+1}"> × <input type="number" inputmode="numeric" min="0" placeholder="reps" value="${x.r||""}" data-c="r" data-e="${ei}" data-s="${si}" aria-label="Repeticiones de la serie ${si+1}"><button class="chk${x.ok?" on":""}" data-a="ok" data-e="${ei}" data-s="${si}" aria-label="Serie hecha">${x.ok?"✓":""}</button></div>`).join("")+`<div class="fila-b"><button class="chip" data-a="mas" data-e="${ei}">Agregar serie</button>${e.s.length>1?`<button class="chip" data-a="menos" data-e="${ei}">Quitar serie</button>`:""}</div></section>`}).join("")+`<section class="card"><button class="pri" data-a="terminar">Terminar sesión</button><button class="x" data-a="descartar">Descartar</button></section>`}
 function vSocio(s){const A=abierta(s);return A?vSesion(s,A):vSocio0(s)}
 const gn=()=>D.nom||"Mi gimnasio";
+/* «¿Cómo venís hoy?»: viene apagada. La dueña decide si la activa, cuántos minutos ofrece y cómo se recorta la rutina.
+   Cuando la socia elige «A full», el desafío extra aparece siempre (no se puede sacar, solo cambiar el texto). */
+const HOY_D="Una serie extra en tus dos primeros ejercicios.";
+const hoyV=()=>{const h=D.hoy||{};return{on:!!h.on,dec:!!h.dec,t:Array.isArray(h.t)&&h.t.length===3?h.t:[{m:30,n:4},{m:45,n:6},{m:60,n:0}],r:h.r==null?1:h.r,d:h.d||HOY_D}};
+const hoyEd=()=>{const v=hoyV(),h=D.hoy=D.hoy||{};h.t=v.t;h.r=v.r;h.d=v.d;return h};
+const hoyOn=()=>!!(D.hoy&&D.hoy.on);
+const hoyPub=()=>{const v=hoyV();return v.on?{hoy:{on:true,t:v.t.map(x=>({m:x.m,n:x.n})),r:v.r,d:v.d}}:{}};
+const avisoHoy=()=>{const v=hoyV();if(v.on||v.dec||!activos().length)return"";
+ return `<section class="card"><h3>Nueva opción: «¿Cómo venís hoy?»</h3><p>Cada socia, al abrir su link, cuenta cómo llega (a full, normal o cansada) y cuánto tiempo tiene. Su rutina de hoy se acomoda sola: si viene cansada, una serie menos por ejercicio; si tiene poco tiempo, quedan los ejercicios principales; si viene a full, aparece un desafío extra. Vos ves en Hoy cómo llegó cada una, así sabés a quién acompañar.</p><p class="ayuda">Ahora está apagada. ¿Querés activarla? Después elegís los minutos y el resto en Ajustes.</p><div class="fila-b"><button class="pri chico" data-a="hoyact">Sí, activar</button><button data-a="hoyno">Ahora no</button></div></section>`};
+const hoyCard=()=>{const v=hoyV(),fi=(x,i)=>`<div class="fila-b"><label class="tx"><small>Minutos</small><input type="number" min="5" max="180" value="${x.m}" data-c="hoym" data-i="${i}" aria-label="Minutos de la opción ${i+1}"></label><label class="tx"><small>Ejercicios (0 = todos)</small><input type="number" min="0" max="20" value="${x.n}" data-c="hoyn" data-i="${i}" aria-label="Ejercicios que quedan en la opción ${i+1}"></label></div>`;
+ return `<section class="card"><h3>¿Cómo venís hoy?</h3><p class="ayuda">La socia, al abrir su link, elige cómo viene (a full, normal o cansada) y cuánto tiempo tiene, y su rutina de hoy se acomoda sola. En Hoy ves cómo llegó cada una.</p><button data-a="hoyonoff"${v.on?"":' class="pri"'}>${v.on?"Activada: tocá para apagar":"Apagada: tocá para activar"}</button>
+ <label class="lt" style="margin-top:12px">Tiempo que puede elegir la socia</label>${v.t.map(fi).join("")}
+ <label class="lt">Si viene cansada</label><select data-c="hoyr" aria-label="Series que se restan si viene cansada">${[0,1,2].map(n=>`<option value="${n}"${n===v.r?" selected":""}>${n===0?"No restar series":n===1?"Una serie menos en cada ejercicio":"Dos series menos en cada ejercicio"}</option>`).join("")}</select>
+ <label class="lt" style="margin-top:12px">Si viene a full: desafío extra</label><input value="${esc(v.d)}" maxlength="60" data-c="hoyd" aria-label="Desafío extra">
+ <p class="ayuda">El desafío extra aparece siempre que la socia elige «A full»: podés cambiar el texto, pero no sacarlo. Con poco tiempo quedan los primeros ejercicios de cada día, porque en las rutinas los principales van primero. Esta opción no toca dolores ni lesiones: si algo le duele, la pantalla le dice que hable con la profe. Para que funcione, la socia tiene que tener su link y la app tiene que tener internet para publicar los cambios.</p></section>`};
+let llHoy=[],llDia="",llTxt="";
+const LLE={f:"A full",n:"Normal",c:"Cansada"};
+const llC=hm=>{if(!hoyOn()||llDia!==ymd())return"";
+ const L=llHoy.map(x=>({q:S(x.socio),e:x.e,m:x.m,ts:x.ts})).filter(x=>x.q&&!x.q.baja);if(!L.length)return"";
+ const o={c:0,n:1,f:2},k=e=>e in o?o[e]:1,cn=e=>L.filter(x=>x.e===e).length;
+ L.sort((a,b)=>k(a.e)-k(b.e)||b.ts-a.ts);
+ return `<section class="card"><h3>Cómo llegaron hoy (${L.length})</h3><p class="ayuda">Cansadas: ${cn("c")} · Normal: ${cn("n")} · A full: ${cn("f")}</p>${L.map(x=>`<div class="fila"><div class="tx"><span>${esc(x.q.n)}</span><small>${LLE[x.e]||"Sin elegir energía"} · ${x.m?x.m+" min":"sin elegir tiempo"} · ${hm(x.ts)}</small></div>${x.e==="c"?`<span class="bd" style="background:var(--warn-bg);color:var(--warn)">Acompañar</span>`:""}</div>`).join("")}</section>`};
+async function llegadasSync(){
+ if(!hoyOn()||!navigator.onLine||!syOn)return;
+ try{const f=ymd(),r=await fetch("api/accesos/llegadas?dia="+f,{cache:"no-store"});if(!r.ok)return;
+  const j=await r.json(),L=j.llegadas||[],t=f+JSON.stringify(L);if(t===llTxt)return;
+  llTxt=t;llHoy=L;llDia=f;
+  const a=document.activeElement;if(tab==="hoy"&&!sel&&(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}
+ catch(e){}}
 const rank=s=>({bad:0,warn:1,ok:2}[est(s).c]),alfa=(x,y)=>x.n.localeCompare(y.n,"es",{sensitivity:"base",numeric:true}),ord=(x,y)=>rank(x)-rank(y)||alfa(x,y);
 /* Teléfono argentino: se limpia (sin 0, sin 15, sin +54) y queda en 10 dígitos: código de área + número. Si no se puede, devuelve null. */
 const normTel=r=>{let d=String(r==null?"":r).replace(/\D/g,"");if(!d)return"";
@@ -677,11 +755,19 @@ const telWA=s=>{const t=normTel(s.tel);return t?"549"+t:""};
 const wa=s=>{const t=telWA(s);if(!t)return"";
  const msg="Hola "+s.n.split(" ")[0]+", te escribimos de "+gn()+": tu cuota "+(s.ven?(dias(s.ven)<0?"venció el ":"vence el ")+s.ven.slice(8)+"/"+s.ven.slice(5,7):"está pendiente")+". ¡Te esperamos!";
  return `<a class="btn" href="https://wa.me/${t}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Avisar a ${esc(s.n)} por WhatsApp">WhatsApp</a>`};
-const avisoBk=()=>{if(!D.socios.length)return"";const n=D.bk?-dias(D.bk):999;return n>=7?`<section class="card aviso-f"><h3>Copia de seguridad</h3><p>${D.bk?"Hace "+n+" días que no descargás una copia.":"Todavía no descargaste ninguna copia."} Tus datos están solo en este navegador: si se borran, se pierden.</p><button data-a="backup">Descargar copia ahora</button>${puedeCompartir()?`<button data-a="backupc">Compartir copia</button>`:""}</section>`:""};
+const avisoBk=()=>{if(!D.socios.length)return"";const n=D.bk?-dias(D.bk):999;return n>=7?`<section class="card aviso-f"><h3>Copia de seguridad</h3><p>${D.bk?"Hace "+n+" días que no descargás una copia.":"Todavía no descargaste ninguna copia."} ${syRev>0?"Tus datos se sincronizan con la nube, pero conviene tener también una copia propia.":"Tus datos están solo en este navegador: si se borran, se pierden."}</p><button data-a="backup">Descargar copia ahora</button>${puedeCompartir()?`<button data-a="backupc">Compartir copia</button>`:""}</section>`:""};
 const verCard=()=>`<section class="card"><h3>Versión</h3><p>Versión ${esc(self.APP_VERSION||"?")}</p><p class="ayuda">Created by Diosito</p><p class="ayuda" id="ultUpd">La app busca sola las actualizaciones al abrirla.</p><button data-a="buscarUpd">Buscar actualización</button><details><summary>Qué cambió en cada versión</summary>${(self.APP_HISTORIAL||[]).map(x=>`<p><b>${esc(x[0])}</b><br><small>${esc(x[1])}</small></p>`).join("")}</details></section>`;
+const numVer=(a,b)=>{const x=a.split("."),y=b.split(".");for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d}return 0};
+/* Aviso de novedades: muestra todas las versiones posteriores a la última que se vio, de la más vieja a la más nueva */
 const avisoNov=()=>{const v=self.APP_VERSION;if(!v)return"";let vista="";try{vista=localStorage.getItem("gym_ver")||""}catch(e){}
  if(!vista){try{localStorage.setItem("gym_ver",v)}catch(e){}return""}
- return vista===v?"":`<section class="card"><h3>Novedades de la versión ${esc(v)}</h3><p>${esc(self.APP_NOVEDADES||"")}</p><button data-a="nov">Entendido</button></section>`};
+ if(numVer(v,vista)<=0)return"";
+ /* Una sola vez: quien venga de antes de la 1.15.2 ve la lista desde la 1.10.0. Después, solo lo nuevo */
+ const desde=numVer(vista,"1.15.2")<0?x=>numVer(x,"1.10.0")>=0:x=>numVer(x,vista)>0;
+ const l=(self.APP_HISTORIAL||[]).filter(x=>desde(x[0])&&numVer(x[0],v)<=0).sort((a,b)=>numVer(a[0],b[0]));
+ if(!l.length)l.push([v,self.APP_NOVEDADES||""]);
+ const t=l.length>1?`Novedades de la ${esc(l[0][0])} a la ${esc(v)}`:`Novedades de la versión ${esc(v)}`;
+ return `<section class="card"><h3>${t}</h3>${l.map(x=>`<p>${l.length>1?`<b>Versión ${esc(x[0])}</b><br>`:""}${esc(x[1])}</p>`).join("")}<button data-a="nov">Entendido</button></section>`};
 const FORMAS=["Efectivo","Transferencia","Débito","Crédito","Otro"],fdm=f=>f.slice(8)+"/"+f.slice(5,7),okF=f=>/^\d{4}-\d{2}-\d{2}$/.test(f);
 let cob="",ed="",nuevo=false,edR=false;
 /* Socios con el mismo nombre: se avisa antes de guardar (puede haber dos personas con el mismo nombre, así que se puede seguir igual) */
@@ -757,7 +843,7 @@ async function accLlamar(que,s){
  }catch(e){msg="No se pudo conectar. Revisá tu internet."}
  acc={id:s.id,msg};render()}
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h.toString(36)+"."+t.length};
-const accRutina=s=>({g:gn(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({id:d.id,n:d.n,w:(d.sem||[]).slice(),ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),m:c?c.p:"",k:adivinar(e.n)}})})),mus:MUS});
+const accRutina=s=>({g:gn(),v:s.ven||"",...hoyPub(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({id:d.id,n:d.n,w:(d.sem||[]).slice(),ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),s:Math.round(e.s)||0,m:c?c.p:"",k:adivinar(e.n)}})})),mus:MUS});
 /* Entrenamientos que las socias confirman desde su link: se suman a su historial y se reflejan en el mapa «Qué entrenar» */
 /* Borrados a mano: se avisa a la nube para que el link de la socia deje de mostrarlos como «Hecho». Si no hay internet, quedan en cola y se reintenta */
 const hxDelLeer=()=>{try{return JSON.parse(syGet("gym_hxdel")||"[]")}catch(e){return[]}};
@@ -787,7 +873,7 @@ async function hechosSync(){
   L.forEach(h=>{max=Math.max(max,h.id);const q=S(h.socio);if(!q||q.baja)return;
    if(sesS(q).some(x=>x.w===h.id)||(q.hxno||[]).includes(h.id))return;   // ya estaba cargado (por ejemplo desde otro dispositivo) o lo borraste a mano
    const d=rutS(q).find(x=>(h.dia&&x.id===h.dia)||x.n===h.dn),f=new Date(h.ts),fe=ymd(f);
-   const m=[...new Set((h.ej||[]).flatMap(n=>adivinar(n)))];
+   const m=[...new Set((h.ej||[]).filter(n=>!/^Desafío extra/.test(n)).flatMap(n=>adivinar(n)))];
    sesS(q).unshift({f:fe,d:d?d.id:h.dia,dn:h.dn||(d&&d.n)||"",fin:h.ts,m,w:h.id,hx:(h.ej||[]).slice(0,40)});
    sesS(q).sort((a,b)=>(b.fin||1e15)-(a.fin||1e15));   // la que está en curso queda primera
    if(!D.asis.some(x=>x.s===q.id&&x.f===fe))D.asis.unshift({s:q.id,f:fe,h:pad(f.getHours())+":"+pad(f.getMinutes()),w:h.id});
@@ -820,11 +906,26 @@ const espacioCard=()=>{const ses=D.socios.reduce((n,s)=>n+sesS(s).length,0),v=vi
  return `<section class="card"><h3>Espacio</h3><p>Datos guardados: <b>${mb(JSON.stringify(D).length)} MB</b> · ${D.socios.length} socios · ${ses} entrenamientos registrados.</p>${v?`<p class="ayuda">Hay ${v} entrenamientos de más de 6 meses. Si los resumís, de cada ejercicio queda solo la mejor serie. Los gráficos de progreso no cambian, pero se pierde el detalle de cada serie.</p><button data-a="resumir">Resumir entrenamientos viejos (${v})</button>`:`<p class="ayuda">Todavía no hay entrenamientos de más de 6 meses para resumir.</p>`}</section>`};
 eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
  if(a==="anular"){const p=D.pagos.find(x=>x.id===id),q=p&&S(p.s);if(p&&q&&confirm("¿Anular este cobro de "+$(p.m)+"? El vencimiento vuelve a como estaba.")){q.ven=p.pv;D.pagos=D.pagos.filter(x=>x!==p);save()}}
+ else if(a==="avisado"&&s){if(avisado(s)){delete s.aviV;delete s.aviF}else{s.aviV=s.ven||"sin";s.aviF=ymd()}save()}
+ else if(a==="mvabrir"){mv={src:"",sel:new Set(),modo:"add",links:null};mvLinks()}
+ else if(a==="mvsalir"){mv=null}
+ else if(a==="mvsel"&&mv){mv.sel.has(id)?mv.sel.delete(id):mv.sel.add(id)}
+ else if(a==="mvsin"&&mv){mv.sel=new Set(activos().filter(x=>!conRut(x)).map(x=>x.id))}
+ else if(a==="mvtodas"&&mv){mv.sel=new Set(activos().map(x=>x.id))}
+ else if(a==="mvnada"&&mv){mv.sel=new Set()}
+ else if(a==="mvok"&&mv){mvCargar()}
+ else if(a==="mvdia"){mvB.push({id:uid(),n:"Día "+(mvB.length+1),sem:[],ej:[]})}
+ else if(a==="mvddia"){const d=mvB.find(x=>x.id===n.dataset.d);if(d&&(!d.ej.length||confirm("¿Borrar este día?")))mvB=mvB.filter(x=>x!==d)}
+ else if(a==="mvdej"){const d=mvB.find(x=>x.id===n.dataset.d);if(d)d.ej=d.ej.filter(e=>e.id!==n.dataset.e)}
+ else if(a==="mvsem"){const d=mvB.find(x=>x.id===n.dataset.d),w=+n.dataset.w;if(d)d.sem=d.sem.includes(w)?d.sem.filter(x=>x!==w):[...d.sem,w].sort((a,b)=>a-b)}
  else if(a==="nov"){try{localStorage.setItem("gym_ver",self.APP_VERSION||"")}catch(e){}}
  else if(a==="instalar"){if(self.GYM_INST)self.GYM_INST.instalar().then(()=>render())}
   else if(a==="buscarUpd"){const m=document.getElementById("ultUpd"),sw=navigator.serviceWorker;if(!sw){m.textContent="Este navegador no permite actualizar desde la web.";return}m.textContent="Buscando…";
   sw.getRegistration().then(r=>r?r.update().then(()=>new Promise(ok=>setTimeout(ok,1500))).then(()=>{m.textContent=r.waiting||r.installing?"Hay una versión nueva: tocá «Actualizar» arriba.":"Ya tenés la última versión ("+(self.APP_VERSION||"?")+")."}):(m.textContent="La actualización automática funciona solo desde la página publicada.")).catch(()=>{m.textContent="No se pudo buscar ahora. Revisá tu conexión a internet."});return}
- else if(a==="tab"){tab=n.dataset.t;sel="";cob="";ed=""}
+ else if(a==="tab"){tab=n.dataset.t;mv=null;sel="";cob="";ed="";if(tab==="hoy")setTimeout(llegadasSync,0)}
+ else if(a==="hoyact"){const h=hoyEd();h.on=true;h.dec=true;save();tab="planes";render();window.scrollTo(0,0);return}
+ else if(a==="hoyno"){hoyEd().dec=true;save()}
+ else if(a==="hoyonoff"){const h=hoyEd();h.on=!h.on;h.dec=true;save()}
  else if(a==="ver"){sel=id;dsel="";musSel="";edR=false}
  else if(a==="volver"){sel="";musSel="";edR=false}
  else if(a==="dia"){dsel=n.dataset.d}
@@ -868,6 +969,18 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
   else if(a==="resumir"){const v=viejas();if(v&&confirm("Esto deja solo la mejor serie de cada ejercicio en los "+v+" entrenamientos de más de 6 meses. Los gráficos de progreso no cambian, pero el detalle de cada serie no se puede recuperar. Descargá una copia antes. ¿Seguimos?")){resumir();save()}}
  render()},
  c:(a,n)=>{const id=n.dataset.id;
+ if((a==="mvsrc"||a==="mvmodo")&&mv){mv[a==="mvsrc"?"src":"modo"]=n.value;if(n.value==="n"&&!mvB.length)mvB=[{id:uid(),n:"Día 1",sem:[],ej:[]}];render();return}
+ if(a.startsWith("mv")){const d=mvB.find(x=>x.id===n.dataset.d);if(!d)return;
+  if(a==="mvnom")d.n=n.value.trim().slice(0,40)||d.n;
+  else if(a==="mvnum"){const e=d.ej.find(x=>x.id===n.dataset.e);if(e)e[n.dataset.k]=Math.max(1,Math.min(100,Math.round(+n.value)||1))}
+  else if(a==="mvej"){const x=BIB[+n.value];if(n.value!==""&&x){d.ej.push({id:uid(),n:x.n,s:x.se,a:x.a,b:x.b});render()}}
+  return}
+ if(a==="hoym"||a==="hoyn"||a==="hoyr"||a==="hoyd"){const h=hoyEd();
+  if(a==="hoym"){const i=+n.dataset.i,v=Math.round(+n.value);if(!(v>=5&&v<=180)||h.t.some((x,j)=>j!==i&&x.m===v))alert("Poné entre 5 y 180 minutos, y que no se repita con otra opción.");else{h.t[i].m=v;h.t.sort((x,y)=>x.m-y.m)}}
+  else if(a==="hoyn"){const v=Math.round(+n.value);h.t[+n.dataset.i].n=v>0?Math.min(20,v):0}
+  else if(a==="hoyr")h.r=Math.max(0,Math.min(2,Math.round(+n.value)||0));
+  else h.d=n.value.trim().slice(0,60)||HOY_D;
+  save();render();return}
  if(a==="nom"){D.nom=n.value.trim().slice(0,50);save();render()}
  else if(a==="restore"){const fl=n.files&&n.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.socios)||!Array.isArray(x.pagos))throw 0;
   if(confirm("Esto reemplaza todos los datos actuales por los de la copia. ¿Seguimos?")){D=Object.assign({planes:[],socios:[],pagos:[],asis:[],nom:"",bk:""},x);if(!D.planes.length)D.planes=[{id:uid(),n:"Mensual",p:0,d:30}];bloqueado=false;save();render()}}catch(e){alert("El archivo no es una copia válida.")}};r.readAsText(fl)}
@@ -931,7 +1044,7 @@ async function syncAhora(){
    else{syPint("pend","Sin sincronizar");return}
   }
   if(res==="conflicto"){syOcup=false;return syncAhora()}   // alguien subió justo antes: se vuelve a comparar
-  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado");accSync();hechosAnular().then(hechosSync)}
+  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado");accSync();hechosAnular().then(hechosSync).then(llegadasSync)}
   else syPint("off","Sin conexión")
  }catch(e){
   let ses=false;   // con internet y sin respuesta: puede ser que se venció la sesión de Cloudflare Access
