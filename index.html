@@ -696,7 +696,7 @@ let acc=null;   // link de acceso que se está mostrando: {id, url, msg}
 const accCard=s=>{const a=acc&&acc.id===s.id?acc:null,pn=s.n.split(" ")[0];
  if(!a||!a.url)return `<section class="card"><h3>Acceso al portal</h3><p class="ayuda">Un link personal para que ${esc(pn)} entre desde su celular. Para crearlo necesitás internet.</p><button data-a="accver" data-id="${s.id}">Crear o ver el link</button>${a&&a.msg?`<p class="ayuda">${esc(a.msg)}</p>`:""}</section>`;
  const tx="Hola "+pn+", este es tu acceso personal a "+gn()+": "+a.url+"\nGuardalo, es solo tuyo.";
- return `<section class="card"><h3>Acceso al portal</h3><p class="ayuda" style="word-break:break-all">${esc(a.url)}</p><div class="fila-b"><a class="btn" href="https://wa.me/${telWA(s)}?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button data-a="acccop" data-id="${s.id}">Copiar link</button></div><div class="fila-b"><button data-a="accnuevo" data-id="${s.id}">Link nuevo</button><button class="x" data-a="acccortar" data-id="${s.id}">Cortar acceso</button></div><p class="ayuda">«Link nuevo» hace que el anterior deje de funcionar. «Cortar acceso» lo desactiva.</p></section>`};
+ return `<section class="card"><h3>Acceso al portal</h3><p class="ayuda" style="word-break:break-all">${esc(a.url)}</p><div class="fila-b"><a class="btn" href="https://wa.me/${telWA(s)}?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button data-a="acccop" data-id="${s.id}">Copiar link</button></div><div class="fila-b"><button data-a="accnuevo" data-id="${s.id}">Link nuevo</button><button class="x" data-a="acccortar" data-id="${s.id}">Cortar acceso</button></div><p class="ayuda">La rutina se actualiza sola en el link cuando la cambiás (con internet). «Link nuevo» hace que el anterior deje de funcionar. «Cortar acceso» lo desactiva y borra la rutina publicada.</p></section>`};
 async function accLlamar(que,s){
  if(!navigator.onLine){acc={id:s.id,msg:"Necesitás internet para esto."};render();return}
  let msg="No se pudo. Probá de nuevo.";
@@ -704,11 +704,32 @@ async function accLlamar(que,s){
   const r=await fetch("api/accesos/"+que,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({socio:s.id,nombre:s.n})});
   let j=null;try{j=await r.json()}catch(e){}
   if(r.ok&&que==="cortar"){acc={id:s.id,msg:"Listo: el link ya no funciona."};render();return}
-  if(r.ok&&j&&j.url){acc={id:s.id,url:j.url};render();return}
+  if(r.ok&&j&&j.url){acc={id:s.id,url:j.url};render();accSync(true);return}
   if(r.status===401)msg="Se venció la sesión. Tocá «Sesión vencida» arriba para volver a entrar.";
   else if(r.status===404||(j&&j.error==="sin_db"))msg="La nube todavía no está configurada para esto."
  }catch(e){msg="No se pudo conectar. Revisá tu internet."}
  acc={id:s.id,msg};render()}
+const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h.toString(36)+"."+t.length};
+const accRutina=s=>({g:gn(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({n:d.n,ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),m:c?c.p:""}})}))});
+let accOcup=false,accCamb=-1;
+async function accSync(forzar){   // publica la rutina de cada socia que tiene link activo, solo si cambió
+ if(accOcup||!navigator.onLine||!syOn)return;
+ if(!forzar&&accCamb===syCamb)return;
+ accOcup=true;const marca=syCamb;
+ try{
+  const r=await fetch("api/accesos/lista",{cache:"no-store"});
+  if(!r.ok)return;   // sin permiso o sin nube configurada: se vuelve a intentar con el próximo cambio
+  const j=await r.json(),pend={};
+  (j.socios||[]).forEach(x=>{const q=S(x.id);if(!q)return;const o=accRutina(q);o.h=hsh(JSON.stringify(o));if(o.h!==x.h)pend[x.id]=o});
+  const ids=Object.keys(pend);let todo=true;
+  for(let i=0;i<ids.length;i+=20){
+   const lote={};ids.slice(i,i+20).forEach(id=>lote[id]=pend[id]);
+   const w=await fetch("api/accesos/rutinas",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({rutinas:lote})});
+   if(!w.ok){todo=false;break}
+  }
+  if(todo)accCamb=marca}
+ catch(e){}
+ finally{accOcup=false}}
 const mb=n=>(n/1e6).toFixed(1).replace(".",",");
 const espacioCard=()=>{const ses=D.socios.reduce((n,s)=>n+sesS(s).length,0),v=viejas();
  return `<section class="card"><h3>Espacio</h3><p>Datos guardados: <b>${mb(JSON.stringify(D).length)} MB</b> · ${D.socios.length} socios · ${ses} entrenamientos registrados.</p>${v?`<p class="ayuda">Hay ${v} entrenamientos de más de 6 meses. Si los resumís, de cada ejercicio queda solo la mejor serie. Los gráficos de progreso no cambian, pero se pierde el detalle de cada serie.</p><button data-a="resumir">Resumir entrenamientos viejos (${v})</button>`:`<p class="ayuda">Todavía no hay entrenamientos de más de 6 meses para resumir.</p>`}</section>`};
@@ -821,7 +842,7 @@ async function syncAhora(){
    else{syPint("pend","Sin sincronizar");return}
   }
   if(res==="conflicto"){syOcup=false;return syncAhora()}   // alguien subió justo antes: se vuelve a comparar
-  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado")}
+  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado");accSync()}
   else syPint("off","Sin conexión")
  }catch(e){
   let ses=false;   // con internet y sin respuesta: puede ser que se venció la sesión de Cloudflare Access

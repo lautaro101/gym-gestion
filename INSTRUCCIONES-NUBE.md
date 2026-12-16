@@ -46,3 +46,5 @@ Cada socia entra con un link personal, sin mail ni cuenta de Cloudflare. El link
 - En Cloudflare Access hay que dejar **públicas** estas dos rutas: `/socio/*` y `/api/socio/*`. Todo lo demás sigue protegido. Se hace con una segunda aplicación de Access con política **Bypass** para esas dos rutas.
 - Lo que ve una socia sale solo de `/api/socio/yo` y es únicamente su nombre. Los datos del gimnasio y los links de las demás socias no se pueden pedir desde ahí.
 - Para cortar un acceso o cambiarlo: ficha del socio → «Acceso al portal» → «Cortar acceso» o «Link nuevo».
+- La rutina que ve la socia se publica sola desde la app de administración: cada vez que cambiás una rutina (con internet), la app la sube al link de esa socia. Si cortás el acceso, la rutina publicada se borra.
+- Lo que se publica por socia es solo el nombre del gimnasio, los días, los ejercicios y las series y repeticiones. No sale ningún dato de pagos ni de teléfonos.

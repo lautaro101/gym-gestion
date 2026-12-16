@@ -8,45 +8,79 @@
 <meta name="theme-color" content="#1c3556">
 <title>Mi gimnasio</title>
 <style>
-:root{--fondo:#1c3556;--tarjeta:#fff;--texto:#14213a;--suave:#5b6b85;--malo:#b3261e}
+:root{--fondo:#1c3556;--tarjeta:#fff;--texto:#14213a;--suave:#5b6b85;--linea:#dfe5ef;--malo:#b3261e}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--texto);display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
-main{width:100%;max-width:420px;background:var(--tarjeta);border-radius:18px;padding:28px 24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-h1{font-size:1.5rem;margin:0 0 10px}
-p{margin:8px 0;color:var(--suave)}
+body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--texto);padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+#m{max-width:460px;margin:0 auto}
+.card{background:var(--tarjeta);border-radius:18px;padding:22px 20px;margin:0 0 14px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.centro{text-align:center;margin-top:12vh}
+h1{font-size:1.5rem;margin:0 0 6px}
+h2{font-size:1.05rem;margin:0}
+p{margin:6px 0;color:var(--suave)}
 .error h1{color:var(--malo)}
+details{padding:0}
+details.card{padding:0}
+summary{list-style:none;cursor:pointer;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary small{color:var(--suave);font-size:.85rem;white-space:nowrap}
+.lista{margin:0;padding:0 20px 8px;list-style:none}
+.lista li{padding:12px 0;border-top:1px solid var(--linea)}
+.lista b{display:block}
+.t{display:inline-block;margin-top:2px;font-weight:600}
+.mus{display:block;color:var(--suave);font-size:.85rem}
+.fecha{color:#c9d5ea;text-align:center;font-size:.85rem;margin:6px 0 0}
 button{margin-top:16px;font:inherit;padding:12px 20px;border:0;border-radius:12px;background:var(--fondo);color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
-<main id="m" aria-live="polite"><h1>Un momento…</h1></main>
+<div id="m" aria-live="polite"><div class="card centro"><h1>Un momento…</h1></div></div>
 <script>
 (function () {
   var m = document.getElementById("m");
-  function pintar(clase, titulo, texto, reintentar) {
-    m.className = clase || "";
-    m.innerHTML = "";
-    var h = document.createElement("h1"); h.textContent = titulo; m.appendChild(h);
-    if (texto) { var p = document.createElement("p"); p.textContent = texto; m.appendChild(p); }
-    if (reintentar) { var b = document.createElement("button"); b.textContent = "Probar de nuevo"; b.onclick = cargar; m.appendChild(b); }
+  function el(tag, clase, texto) { var e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
+  function limpiar() { m.innerHTML = ""; }
+  function aviso(clase, titulo, texto, reintentar) {
+    limpiar();
+    var c = el("div", "card centro " + (clase || "")); c.appendChild(el("h1", "", titulo));
+    if (texto) c.appendChild(el("p", "", texto));
+    if (reintentar) { var b = el("button", "", "Probar de nuevo"); b.onclick = cargar; c.appendChild(b); }
+    m.appendChild(c);
+  }
+  function fecha(iso) { var d = new Date(iso); if (isNaN(d)) return ""; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(); }
+  function pintar(j) {
+    var primero = String(j.nombre || "").trim().split(/\s+/)[0] || "";
+    document.title = "Hola, " + primero;
+    limpiar();
+    var r = j.rutina, dias = r && Array.isArray(r.dias) ? r.dias.filter(function (d) { return d.ej && d.ej.length; }) : [];
+    var cab = el("div", "card"); cab.appendChild(el("h1", "", "Hola, " + primero));
+    cab.appendChild(el("p", "", dias.length ? "Esta es tu rutina" + (r.g ? " de " + r.g : "") + "." : "Todavía no tenés una rutina cargada. Cuando el gimnasio la cargue, la vas a ver acá."));
+    m.appendChild(cab);
+    dias.forEach(function (d, i) {
+      var det = el("details", "card"); if (dias.length === 1 || i === 0) det.open = true;
+      var sm = el("summary"); sm.appendChild(el("h2", "", d.n || ("Día " + (i + 1)))); sm.appendChild(el("small", "", d.ej.length + (d.ej.length === 1 ? " ejercicio" : " ejercicios")));
+      det.appendChild(sm);
+      var ul = el("ul", "lista");
+      d.ej.forEach(function (e) {
+        var li = el("li"); li.appendChild(el("b", "", e.n));
+        if (e.t) li.appendChild(el("span", "t", e.t));
+        if (e.m) li.appendChild(el("span", "mus", e.m));
+        ul.appendChild(li);
+      });
+      det.appendChild(ul); m.appendChild(det);
+    });
+    if (dias.length && j.actualizado) m.appendChild(el("p", "fecha", "Actualizada el " + fecha(j.actualizado)));
   }
   function cargar() {
     var t = (location.pathname.match(/([0-9a-f]{32})\/?$/) || [])[1];
-    if (!t) { pintar("error", "Este link no sirve", "Pedile uno nuevo al gimnasio."); return; }
-    pintar("", "Un momento…");
+    if (!t) { aviso("error", "Este link no sirve", "Pedile uno nuevo al gimnasio."); return; }
+    aviso("", "Un momento…");
     fetch("/api/socio/yo?t=" + t, { cache: "no-store" }).then(function (r) {
-      if (r.status === 404) { pintar("error", "Este link no sirve", "Puede que se haya cortado o que esté mal copiado. Pedile uno nuevo al gimnasio."); return null; }
+      if (r.status === 404) { aviso("error", "Este link no sirve", "Puede que se haya cortado o que esté mal copiado. Pedile uno nuevo al gimnasio."); return null; }
       if (!r.ok) throw new Error("error");
       return r.json();
-    }).then(function (j) {
-      if (!j) return;
-      var primero = String(j.nombre || "").trim().split(/\s+/)[0] || "";
-      document.title = "Hola, " + primero;
-      pintar("", "Hola, " + primero, "Este es tu lugar en el gimnasio. Muy pronto vas a ver acá tu rutina y vas a poder anotar tus pesos.");
-    }).catch(function () {
-      pintar("error", "No pudimos conectarnos", "Revisá tu internet y probá de nuevo.", true);
-    });
+    }).then(function (j) { if (j) pintar(j); })
+      .catch(function () { aviso("error", "No pudimos conectarnos", "Revisá tu internet y probá de nuevo.", true); });
   }
   cargar();
 })();
