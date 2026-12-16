@@ -50,10 +50,44 @@ button:disabled{opacity:.45;cursor:default}
 .ley span{font-size:.8rem;border-radius:99px;padding:2px 10px;color:#000}
 .rec{margin:8px 0 0;padding:0;list-style:none;font-size:.92rem}.rec li{padding:4px 0}
 .pie .bien{color:#17603f;font-weight:600}.pie .mal{color:var(--malo)}
+.credito{text-align:center;font-size:.8rem;color:#c9d5ea;opacity:.8;margin:18px 0 0}
+#splash{position:fixed;inset:0;z-index:9999;background:#1c3556;color:#f1f5ef;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .5s ease,visibility .5s}
+#splash.fuera{opacity:0;visibility:hidden}
+#splash svg{width:200px;height:200px;overflow:visible}
+.sp-b{fill:none;stroke:#8fdcb4;stroke-width:14;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .6s .1s cubic-bezier(.5,0,.2,1) forwards}
+.sp-p{fill:#f1f5ef;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:spPop .45s cubic-bezier(.3,1.6,.5,1) forwards}
+.sp-n{font:800 1.9rem/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;margin:22px 20px 6px;opacity:0;transform:translateY(10px);animation:spUp .6s .8s forwards}
+.sp-t{font:400 .95rem system-ui,sans-serif;opacity:0;color:#f1f5efc0;animation:spUp .6s 1s forwards}
+.sp-bar{width:128px;height:3px;border-radius:3px;background:#f1f5ef26;overflow:hidden;margin-top:30px;opacity:0;animation:spIn .4s 1s forwards}
+.sp-bar i{display:block;height:100%;width:0;background:#8fdcb4;border-radius:3px;animation:spBar 1.2s 1.1s cubic-bezier(.4,0,.2,1) forwards}
+.sp-by{position:absolute;left:0;right:0;bottom:max(30px,env(safe-area-inset-bottom));text-align:center;font:600 .8rem system-ui,sans-serif;letter-spacing:.1em;color:#f1f5efcc;opacity:0;animation:spUp .7s 1.2s forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}@keyframes spIn{to{opacity:1}}@keyframes spPop{to{transform:scale(1)}}@keyframes spUp{to{opacity:1;transform:none}}@keyframes spBar{to{width:100%}}
+@media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
+<div id="splash" role="img" aria-label="Mi gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n" id="spN">Hola</div><div class="sp-t" id="spT"></div><div class="sp-bar"><i></i></div><div class="sp-by">Personal Project By Diosito</div></div>
 <div id="m" aria-live="polite"><div class="card centro"><h1>Un momento…</h1></div></div>
+<p class="credito">Created by Diosito</p>
+<script>
+(function () {
+  var s = document.getElementById("splash"); if (!s) return;
+  var n = document.getElementById("spN"), t = document.getElementById("spT");
+  var h = new Date().getHours();
+  t.textContent = h >= 6 && h < 13 ? "Buen día" : h >= 13 && h < 20 ? "Buenas tardes" : "Buenas noches";
+  var t0 = Date.now(), quitar = function () { if (s.parentNode) s.parentNode.removeChild(s); }, nombre = false, cerrado = false;
+  var cerrar = function () { if (cerrado) return; cerrado = true; s.className = "fuera"; setTimeout(quitar, 650); };
+  try { if (sessionStorage.getItem("socia_splash")) return quitar(); sessionStorage.setItem("socia_splash", "1"); } catch (e) {}
+  // cuando llega el nombre de la socia: «Hola, Ana». Si tarda, el splash espera hasta 3,5 s y sigue con «Hola»
+  window.splashNombre = function (nom) {
+    if (cerrado || nombre) return; nombre = true;
+    if (nom) n.textContent = "Hola, " + nom;
+    setTimeout(cerrar, Math.max(0, 2400 - (Date.now() - t0)));
+  };
+  setTimeout(function () { if (!nombre) { nombre = true; cerrar(); } }, 3500);
+  s.addEventListener("click", cerrar);
+})();
+</script>
 <script>
 (function () {
   var m = document.getElementById("m");
@@ -130,14 +164,23 @@ button:disabled{opacity:.45;cursor:default}
   function pintar(j) {
     var primero = String(j.nombre || "").trim().split(/\s+/)[0] || "";
     document.title = "Hola, " + primero;
+    if (window.splashNombre) window.splashNombre(primero);
     limpiar();
     var r = j.rutina, dias = r && Array.isArray(r.dias) ? r.dias.filter(function (d) { return d.ej && d.ej.length; }) : [];
     var cab = el("div", "card"); cab.appendChild(el("h1", "", "Hola, " + primero));
-    cab.appendChild(el("p", "", dias.length ? "Esta es tu rutina" + (r.g ? " de " + r.g : "") + "." : "Todavía no tenés una rutina cargada. Cuando el gimnasio la cargue, la vas a ver acá."));
+    var hoyW = new Date().getDay(), conSem = dias.some(function (d) { return d.w && d.w.length; });
+    var esHoy = function (d) { return !conSem || (d.w || []).indexOf(hoyW) >= 0; };
+    var delDia = dias.filter(esHoy);
+    cab.appendChild(el("p", "", dias.length ? conSem ? (delDia.length ? "Hoy te toca: " + delDia.map(function (d) { return d.n; }).join(" + ") + "." : "Hoy no tenés entrenamiento: es día de descanso.") : "Esta es tu rutina" + (r.g ? " de " + r.g : "") + "." : "Todavía no tenés una rutina cargada. Cuando el gimnasio la cargue, la vas a ver acá."));
     m.appendChild(cab);
     if (dias.length) { m.appendChild(tarjetaSemana(j)); m.appendChild(tarjetaMapa(j, dias)); }
+    var otros = el("div"), vTodo = null;
+    if (conSem && dias.length > delDia.length) {
+      otros.hidden = true; vTodo = el("button", "", "Ver toda la rutina"); vTodo.type = "button";
+      vTodo.onclick = function () { otros.hidden = !otros.hidden; vTodo.textContent = otros.hidden ? "Ver toda la rutina" : "Ocultar el resto de la rutina"; };
+    }
     dias.forEach(function (d, i) {
-      var det = el("details", "card"); if (dias.length === 1 || i === 0) det.open = true;
+      var det = el("details", "card"); if (conSem ? esHoy(d) : (dias.length === 1 || i === 0)) det.open = true;
       var hecho = hechoReciente(j, d), hechos = hecho ? hecho.ej : [];
       var sm = el("summary"); sm.appendChild(el("h2", "", d.n || ("Día " + (i + 1))));
       var der = el("small", "", d.ej.length + (d.ej.length === 1 ? " ejercicio" : " ejercicios"));
@@ -196,8 +239,9 @@ button:disabled{opacity:.45;cursor:default}
         }
       }
       else { pie.appendChild(todos); pie.appendChild(btn); act(); }
-      pie.appendChild(msg); if (pie.__d) pie.appendChild(pie.__d); det.appendChild(pie); m.appendChild(det);
+      pie.appendChild(msg); if (pie.__d) pie.appendChild(pie.__d); det.appendChild(pie); (esHoy(d) ? m : otros).appendChild(det);
     });
+    if (vTodo) { m.appendChild(vTodo); m.appendChild(otros); }
     if (dias.length && j.actualizado) m.appendChild(el("p", "fecha", "Actualizada el " + fecha(j.actualizado)));
   }
   function cargar() {
@@ -206,7 +250,7 @@ button:disabled{opacity:.45;cursor:default}
     TOKEN = t;
     aviso("", "Un momento…");
     fetch("/api/socio/yo?t=" + t, { cache: "no-store" }).then(function (r) {
-      if (r.status === 404) { aviso("error", "Este link no sirve", "Puede que se haya cortado o que esté mal copiado. Pedile uno nuevo al gimnasio."); return null; }
+      if (r.status === 404) { if (window.splashNombre) window.splashNombre(""); aviso("error", "Este link no sirve", "Puede que se haya cortado o que esté mal copiado. Pedile uno nuevo al gimnasio."); return null; }
       if (!r.ok) throw new Error("error");
       return r.json();
     }).then(function (j) { if (j) pintar(j); })
