@@ -31,6 +31,16 @@ summary small{color:var(--suave);font-size:.85rem;white-space:nowrap}
 .mus{display:block;color:var(--suave);font-size:.85rem}
 .fecha{color:#c9d5ea;text-align:center;font-size:.85rem;margin:6px 0 0}
 button{margin-top:16px;font:inherit;padding:12px 20px;border:0;border-radius:12px;background:var(--fondo);color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.ok{display:inline-block;background:#d9f0e3;color:#17603f;border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.lista label{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.lista input{width:26px;height:26px;flex:none;margin:2px 0 0;accent-color:#1d6a50}
+.lista label>span{flex:1}
+.pie{padding:4px 20px 20px}
+.pie button{width:100%;margin-top:6px;min-height:52px;font-weight:600;background:#1d6a50}
+.pie .todos{background:none;color:var(--suave);text-decoration:underline;padding:6px 0;margin:0 0 4px;min-height:0;width:auto;font-weight:400}
+.pie .msg{margin:10px 0 0;text-align:center}
+.pie .bien{color:#17603f;font-weight:600}.pie .mal{color:var(--malo)}
 </style>
 </head>
 <body>
@@ -48,6 +58,12 @@ button{margin-top:16px;font:inherit;padding:12px 20px;border:0;border-radius:12p
     m.appendChild(c);
   }
   function fecha(iso) { var d = new Date(iso); if (isNaN(d)) return ""; return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(); }
+  var TOKEN = "";
+  function hora(ts) { var d = new Date(ts); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function hechoReciente(j, d) {   // confirmó este día en las últimas 8 horas
+    var lim = Date.now() - 8 * 3600000;
+    return (j.hechos || []).filter(function (h) { return h.ts > lim && ((d.id && h.dia === d.id) || h.dn === d.n); })[0] || null;
+  }
   function pintar(j) {
     var primero = String(j.nombre || "").trim().split(/\s+/)[0] || "";
     document.title = "Hola, " + primero;
@@ -58,22 +74,52 @@ button{margin-top:16px;font:inherit;padding:12px 20px;border:0;border-radius:12p
     m.appendChild(cab);
     dias.forEach(function (d, i) {
       var det = el("details", "card"); if (dias.length === 1 || i === 0) det.open = true;
-      var sm = el("summary"); sm.appendChild(el("h2", "", d.n || ("Día " + (i + 1)))); sm.appendChild(el("small", "", d.ej.length + (d.ej.length === 1 ? " ejercicio" : " ejercicios")));
+      var hecho = hechoReciente(j, d), hechos = hecho ? hecho.ej : [];
+      var sm = el("summary"); sm.appendChild(el("h2", "", d.n || ("Día " + (i + 1))));
+      var der = el("small", "", d.ej.length + (d.ej.length === 1 ? " ejercicio" : " ejercicios"));
+      if (hecho) { der = el("span", "ok", "Hecho " + hora(hecho.ts)); }
+      sm.appendChild(der);
       det.appendChild(sm);
-      var ul = el("ul", "lista");
+      var ul = el("ul", "lista"), cajas = [];
       d.ej.forEach(function (e) {
-        var li = el("li"); li.appendChild(el("b", "", e.n));
-        if (e.t) li.appendChild(el("span", "t", e.t));
-        if (e.m) li.appendChild(el("span", "mus", e.m));
-        ul.appendChild(li);
+        var li = el("li"), lb = el("label"), cb = el("input"), sp = el("span");
+        cb.type = "checkbox"; cb.checked = hechos.indexOf(e.n) >= 0; cb.disabled = !!hecho;
+        cb.setAttribute("aria-label", "Hice " + e.n); cajas.push([cb, e.n]);
+        sp.appendChild(el("b", "", e.n));
+        if (e.t) sp.appendChild(el("span", "t", e.t));
+        if (e.m) sp.appendChild(el("span", "mus", e.m));
+        lb.appendChild(cb); lb.appendChild(sp); li.appendChild(lb); ul.appendChild(li);
       });
-      det.appendChild(ul); m.appendChild(det);
+      det.appendChild(ul);
+      var pie = el("div", "pie"), todos = el("button", "todos", "Marcar todos"), btn = el("button", "", "Confirmar que lo hice"), msg = el("p", "msg");
+      todos.type = "button"; btn.type = "button";
+      var act = function () { var n = cajas.filter(function (c) { return c[0].checked; }).length; btn.disabled = !n; };
+      cajas.forEach(function (c) { c[0].onchange = act; });
+      todos.onclick = function () { cajas.forEach(function (c) { c[0].checked = true; }); act(); };
+      btn.onclick = function () {
+        var lista = cajas.filter(function (c) { return c[0].checked; }).map(function (c) { return c[1]; });
+        if (!lista.length) return;
+        btn.disabled = true; msg.className = "msg"; msg.textContent = "Guardando…";
+        fetch("/api/socio/hice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t: TOKEN, dia: d.id || "", dn: d.n || "", ej: lista }) })
+          .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+          .then(function (x) {
+            cajas.forEach(function (c) { c[0].disabled = true; });
+            todos.hidden = true; btn.hidden = true;
+            msg.className = "msg bien"; msg.textContent = "¡Listo! Avisamos al gimnasio que entrenaste.";
+            var ok = el("span", "ok", "Hecho " + hora(x.ts || Date.now())); sm.replaceChild(ok, der);
+          })
+          .catch(function () { btn.disabled = false; msg.className = "msg mal"; msg.textContent = "No se pudo guardar. Revisá tu internet y probá de nuevo."; });
+      };
+      if (hecho) { msg.className = "msg bien"; msg.textContent = "Ya confirmaste este entrenamiento."; }
+      else { pie.appendChild(todos); pie.appendChild(btn); act(); }
+      pie.appendChild(msg); det.appendChild(pie); m.appendChild(det);
     });
     if (dias.length && j.actualizado) m.appendChild(el("p", "fecha", "Actualizada el " + fecha(j.actualizado)));
   }
   function cargar() {
     var t = (location.pathname.match(/([0-9a-f]{32})\/?$/) || [])[1];
     if (!t) { aviso("error", "Este link no sirve", "Pedile uno nuevo al gimnasio."); return; }
+    TOKEN = t;
     aviso("", "Un momento…");
     fetch("/api/socio/yo?t=" + t, { cache: "no-store" }).then(function (r) {
       if (r.status === 404) { aviso("error", "Este link no sirve", "Puede que se haya cortado o que esté mal copiado. Pedile uno nuevo al gimnasio."); return null; }

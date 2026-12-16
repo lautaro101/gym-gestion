@@ -3,12 +3,14 @@
    El nombre del link es solo para que se vea lindo; lo que vale es el código.
 
    Rutas públicas (las usa la socia, sin mail de Cloudflare):
-     GET  /api/socio/yo?t=CODIGO          -> {nombre, rutina, actualizado}  (404 si el link no existe o está cortado)
+     GET  /api/socio/yo?t=CODIGO          -> {nombre, rutina, actualizado, hechos}  (404 si el link no existe o está cortado)
+     POST /api/socio/hice {t, dia, dn, ej:[nombres]} -> la socia confirma que hizo esos ejercicios de ese día
    Rutas de la administración (pasan por Cloudflare Access):
      POST /api/accesos/crear   {socio, nombre}  -> crea el link, o devuelve el que ya tiene
      POST /api/accesos/nuevo   {socio, nombre}  -> genera un link nuevo; el anterior deja de funcionar
      POST /api/accesos/cortar  {socio}          -> desactiva el link y borra la rutina publicada
      GET  /api/accesos/lista                    -> socias con link activo y la huella de la rutina que tienen publicada
+     GET  /api/accesos/hechos?desde=N           -> entrenamientos confirmados por las socias con número mayor a N
      POST /api/accesos/rutinas {rutinas:{id:{h,g,dias}}} -> publica la rutina de cada socia (solo las que tienen link activo) */
 import { verificarAcceso } from "./acceso.js";
 
@@ -26,6 +28,9 @@ async function tabla(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS rutinas (socio TEXT PRIMARY KEY, json TEXT NOT NULL, h TEXT, actualizado TEXT NOT NULL)"
   ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS hechos (id INTEGER PRIMARY KEY AUTOINCREMENT, socio TEXT NOT NULL, dia TEXT, dn TEXT, ej TEXT NOT NULL, ts INTEGER NOT NULL)"
+  ).run();
   tablaLista.add(env.DB);
 }
 
@@ -41,6 +46,7 @@ function limpiarRutina(r) {
   return {
     g: txt(r.g, 80),
     dias: r.dias.slice(0, 14).map(d => ({
+      id: txt(d && d.id, 64),
       n: txt(d && d.n, 60),
       ej: (Array.isArray(d && d.ej) ? d.ej : []).slice(0, 40).map(e => ({ n: txt(e && e.n, 80), t: txt(e && e.t, 30), m: txt(e && e.m, 200) }))
     }))
@@ -64,15 +70,49 @@ export async function onRequest({ request, env, ruta }) {
     const r = await env.DB.prepare("SELECT json, actualizado FROM rutinas WHERE socio = ?").bind(f.socio).first();
     let rutina = null;
     if (r) { try { rutina = JSON.parse(r.json); } catch (e) {} }
-    return json({ nombre: f.nombre, rutina, actualizado: r ? r.actualizado : null });   // solo lo de esta socia: su nombre y su rutina
+    // lo que confirmó en los últimos 2 días, para mostrar «Hecho» en cada día de la rutina
+    const { results: hs } = await env.DB.prepare("SELECT dia, dn, ej, ts FROM hechos WHERE socio = ? AND ts > ? ORDER BY ts DESC LIMIT 20")
+      .bind(f.socio, Date.now() - 2 * 86400000).all();
+    const hechos = (hs || []).map(h => { let ej = []; try { ej = JSON.parse(h.ej); } catch (e) {} return { dia: h.dia, dn: h.dn, ej, ts: h.ts }; });
+    return json({ nombre: f.nombre, rutina, actualizado: r ? r.actualizado : null, hechos });   // solo lo de esta socia: su nombre, su rutina y lo que ya hizo
+  }
+
+  // ---- pública: la socia confirma que hizo el entrenamiento ----
+  if (ruta === "/api/socio/hice") {
+    if (request.method !== "POST") return json({ error: "metodo" }, 405);
+    let b;
+    try { const t = await request.text(); if (t.length > 20000) return json({ error: "muy_grande" }, 413); b = JSON.parse(t); } catch (e) { return json({ error: "json_invalido" }, 400); }
+    const t = b && typeof b.t === "string" ? b.t : "";
+    if (!/^[0-9a-f]{32}$/.test(t)) return json({ error: "link_invalido" }, 404);
+    await tabla(env);
+    const f = await env.DB.prepare("SELECT socio, activo FROM accesos WHERE token = ?").bind(t).first();
+    if (!f || !f.activo) return json({ error: "link_invalido" }, 404);
+    const rr = await env.DB.prepare("SELECT json FROM rutinas WHERE socio = ?").bind(f.socio).first();
+    let rut = null;
+    if (rr) { try { rut = JSON.parse(rr.json); } catch (e) {} }
+    const dia = txt(b.dia, 64), dn = txt(b.dn, 60);
+    const d = rut && Array.isArray(rut.dias) ? rut.dias.find(x => (dia && x.id === dia) || (!x.id && x.n === dn)) : null;
+    if (!d) return json({ error: "dia_invalido" }, 400);
+    // solo se aceptan ejercicios que de verdad están en ese día
+    const validos = new Set(d.ej.map(e => e.n));
+    const ej = [...new Set((Array.isArray(b.ej) ? b.ej : []).map(x => txt(x, 80)).filter(x => validos.has(x)))].slice(0, 40);
+    if (!ej.length) return json({ error: "sin_ejercicios" }, 400);
+    const ahora = Date.now();
+    const rec = await env.DB.prepare("SELECT id FROM hechos WHERE socio = ? AND dn = ? AND ts > ?").bind(f.socio, d.n, ahora - 5 * 60000).first();
+    if (rec) return json({ ok: true, ts: ahora });   // doble toque: ya está registrado
+    const tot = await env.DB.prepare("SELECT COUNT(*) AS n FROM hechos WHERE socio = ? AND ts > ?").bind(f.socio, ahora - 86400000).first();
+    if (tot && tot.n >= 10) return json({ error: "demasiados" }, 429);
+    await env.DB.prepare("INSERT INTO hechos (socio, dia, dn, ej, ts) VALUES (?, ?, ?, ?, ?)").bind(f.socio, d.id || "", d.n, JSON.stringify(ej), ahora).run();
+    await env.DB.prepare("DELETE FROM hechos WHERE ts < ?").bind(ahora - 90 * 86400000).run();
+    return json({ ok: true, ts: ahora });
   }
 
   // ---- administración: solo con Cloudflare Access ----
   const ac = await verificarAcceso(request, env);
   if (!ac.ok) return json({ error: ac.error }, ac.status);
   const accion = ruta.replace("/api/accesos/", "");
-  if (!["crear", "nuevo", "cortar", "lista", "rutinas"].includes(accion)) return json({ error: "no_existe" }, 404);
-  if (request.method !== (accion === "lista" ? "GET" : "POST")) return json({ error: "metodo" }, 405);
+  if (!["crear", "nuevo", "cortar", "lista", "rutinas", "hechos"].includes(accion)) return json({ error: "no_existe" }, 404);
+  if (request.method !== (accion === "lista" || accion === "hechos" ? "GET" : "POST")) return json({ error: "metodo" }, 405);
 
   if (accion === "lista") {
     await tabla(env);
@@ -80,6 +120,15 @@ export async function onRequest({ request, env, ruta }) {
       "SELECT a.socio AS id, r.h AS h FROM accesos a LEFT JOIN rutinas r ON r.socio = a.socio WHERE a.activo = 1"
     ).all();
     return json({ socios: results || [] });
+  }
+
+  if (accion === "hechos") {
+    await tabla(env);
+    const desde = Math.max(0, parseInt(new URL(request.url).searchParams.get("desde"), 10) || 0);
+    const { results } = await env.DB.prepare(
+      "SELECT h.id, h.socio, h.dia, h.dn, h.ej, h.ts FROM hechos h JOIN accesos a ON a.socio = h.socio WHERE a.activo = 1 AND h.id > ? ORDER BY h.id LIMIT 200"
+    ).bind(desde).all();
+    return json({ hechos: (results || []).map(h => { let ej = []; try { ej = JSON.parse(h.ej); } catch (e) {} return { id: h.id, socio: h.socio, dia: h.dia, dn: h.dn, ej, ts: h.ts }; }) });
   }
 
   if (accion === "rutinas") {
