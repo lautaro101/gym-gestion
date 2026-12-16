@@ -1,1 +1,37 @@
-{"name":"Gestión del gimnasio","short_name":"Gym","start_url":"./","scope":"./","display":"standalone","background_color":"#0f161d","theme_color":"#1c3556","lang":"es","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+{
+  "id": "/",
+  "name": "Gestión del gimnasio",
+  "short_name": "Gimnasio",
+  "description": "Socios, cuotas, asistencia y rutinas del gimnasio.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": [
+    "health",
+    "business"
+  ],
+  "background_color": "#1c3556",
+  "theme_color": "#1c3556",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

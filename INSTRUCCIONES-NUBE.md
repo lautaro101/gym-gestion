@@ -12,10 +12,17 @@ La app funciona igual que antes. Estos pasos son para que los datos se guarden e
 3. Volvé a publicar el proyecto (subí los archivos nuevos a GitHub o hacé un nuevo deploy).
 
 ## 3. Proteger el acceso (importante)
-Sin esto, cualquiera que tenga el link podría ver y cambiar los datos.
-1. **Zero Trust → Access → Applications → Add an application → Self-hosted**.
-2. Poné el dominio de la app y una política que permita **solo los mails** de la dueña y de quien administre.
-3. En el proyecto de Pages, **Settings → Variables and Secrets**, agregá `REQUIRE_ACCESS` con el valor `1`. Así la nube rechaza pedidos que no pasaron por Access.
+Sin esto, cualquiera que tenga la dirección podría ver y cambiar los datos.
+1. En Cloudflare, en el Worker, **Configuración → Dominios y rutas → workers.dev → Enable Cloudflare Access**. Después **Manage Cloudflare Access**.
+2. En Zero Trust → **Access controls → Policies**, creá una política **Allow** con **Include → Emails** y poné solo los mails de la dueña y de quien administre. Asociala a la aplicación del Worker.
+3. En Zero Trust → Access → Applications, abrí la aplicación y copiá el **AUD tag**. Tu dominio de equipo es `https://TU-EQUIPO.cloudflareaccess.com`.
+4. En el Worker, **Configuración → Variables y secretos**, agregá:
+   - `TEAM_DOMAIN` con el dominio de equipo
+   - `POLICY_AUD` con el AUD tag
+   - `REQUIRE_ACCESS` con el valor `1`
+5. Para agregar o sacar mails más adelante, se edita la política (Zero Trust → Access controls → Policies). No hace falta tocar el código.
+
+Con `REQUIRE_ACCESS` en `1`, la nube solo atiende pedidos con el token firmado por Cloudflare. Si falta `TEAM_DOMAIN` o `POLICY_AUD`, responde «acceso_sin_configurar».
 
 ## 4. Primera vez
 - Abrí la app en el dispositivo que **ya tiene los datos**. Se suben solos a la nube y arriba debe decir **Sincronizado**.

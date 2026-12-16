@@ -1,9 +1,11 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.6.0";
-self.APP_NOVEDADES = "Ahora los datos se sincronizan con la nube. Arriba ves el estado («Sincronizado», «Pendiente» o «Sin conexión»). Podés usar la app desde varios celulares o computadoras y todos ven lo mismo. Si no hay internet, los cambios se suben solos al volver la señal.";
+self.APP_VERSION = "1.7.1";
+self.APP_NOVEDADES = "Ahora la administración está protegida con Cloudflare Access: solo entran los mails autorizados y la nube comprueba la firma de cada pedido. Si se vence la sesión, arriba aparece «Sesión vencida»: tocalo y la app te pide el mail de nuevo. También se arregló la instalación de la app para que siga funcionando con la protección activada.";
 self.APP_HISTORIAL = [
+  ["1.7.1", "Ahora la administración está protegida con Cloudflare Access: solo entran los mails autorizados y la nube comprueba la firma de cada pedido. Si se vence la sesión, arriba aparece «Sesión vencida»: tocalo y la app te pide el mail de nuevo. También se arregló la instalación de la app para que siga funcionando con la protección activada."],
+  ["1.7.0", "Ahora al abrir la app aparece una pantalla de entrada con la pesa del gimnasio. Además se puede instalar como app en la PC y en el celular: en Ajustes hay una sección «Instalar la app» y, cuando el navegador lo permite, aparece un aviso abajo con el botón «Instalar»."],
   ["1.6.0", "Ahora los datos se sincronizan con la nube. Arriba ves el estado («Sincronizado», «Pendiente» o «Sin conexión»). Podés usar la app desde varios celulares o computadoras y todos ven lo mismo. Si no hay internet, los cambios se suben solos al volver la señal."],
   ["1.5.0", "Ahora hay un botón «Ayuda» arriba a la derecha. Ahí encontrás, paso a paso y en pocas palabras, cómo cargar socios, cobrar cuotas, avisar por WhatsApp, armar rutinas, hacer copias de seguridad y actualizar la app."],
   ["1.4.0", "Ahora podés mandarle la rutina al socio. En su ficha vas a ver «Enviar rutina al socio»: elegís toda la rutina o un solo día y tocás «WhatsApp» (se arma un mensaje con los ejercicios, las series y las repeticiones) o «Imprimir / PDF» (una hoja con una columna para anotar el peso; si querés el archivo, elegí «Guardar como PDF»)."],

@@ -6,7 +6,7 @@ const VERSION = self.APP_VERSION || "sin-version";
 const PREF = "gym-gestion-";                                      // todas las cachés de esta app empiezan así
 const V = PREF + "v" + VERSION;
 const BASE = (() => { try { return new URL("./", self.location.href).pathname; } catch (e) { return "/"; } })();
-const SHELL = ["./", "./version.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const SHELL = ["./", "./version.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 const fresco = u => /\/(index\.html|version\.js)?$/.test(u.pathname);   // la página y version.js: primero se prueba con internet
 
 self.addEventListener("install", e => {
