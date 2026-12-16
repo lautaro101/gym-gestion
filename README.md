@@ -14,4 +14,3 @@ Arriba a la derecha hay un botón "Ayuda" con los pasos para las tareas de todos
 ## Nube (Cloudflare)
 
 La app se sincroniza con una base D1 por medio de `functions/api/sync.js`. Los pasos para activarla están en `INSTRUCCIONES-NUBE.md`.
-l
