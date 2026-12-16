@@ -1,9 +1,10 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.10.0";
-self.APP_NOVEDADES = "Socios más limpio: el alta se abre con «+ Nuevo socio» y cada socio muestra solo Cobrar y Rutina. El plan y «Dar de baja» están en Editar, dentro de la ficha. La ficha es más corta: el editor aparece al tocar «Editar rutina».";
+self.APP_VERSION = "1.10.1";
+self.APP_NOVEDADES = "Ahora el WhatsApp se controla al guardar: si cargás «15» o el 0, la app lo arregla sola, y si el número está mal te avisa. El botón «atrás» del celular vuelve a la lista en vez de salir de la app. Si cargás un socio con un nombre que ya existe, te pregunta antes de guardar. La asistencia sale en orden alfabético. En la compu, el contenido ya no queda corrido a la derecha.";
 self.APP_HISTORIAL = [
+  ["1.10.1", "Ahora el WhatsApp se controla al guardar: si cargás «15» o el 0, la app lo arregla sola, y si el número está mal te avisa. El botón «atrás» del celular vuelve a la lista en vez de salir de la app. Si cargás un socio con un nombre que ya existe, te pregunta antes de guardar. La asistencia sale en orden alfabético. En la compu, el contenido ya no queda corrido a la derecha."],
   ["1.10.0", "Socios más limpio: el alta se abre con «+ Nuevo socio» y cada socio muestra solo Cobrar y Rutina. El plan y «Dar de baja» están en Editar, dentro de la ficha. La ficha es más corta: el editor aparece al tocar «Editar rutina»."],
   ["1.9.1", "Los nombres ya no se ven cortados en el celular. Al marcar una entrada, la búsqueda queda como estaba. «Cobrar» y «Editar» se abren encima de la lista, así no perdés el lugar."],
   ["1.9.0", "Ahora la socia ve su rutina en su link personal: los días, los ejercicios y las series y repeticiones. Cuando cambiás la rutina en la ficha, se actualiza sola en su link (la app tiene que tener internet). Si cortás el acceso, la rutina deja de verse."],

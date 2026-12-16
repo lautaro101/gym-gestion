@@ -163,8 +163,8 @@ body.oc #top,body.oc #app,body.oc #nav,body.oc #upd,body.oc #inst,body.oc #sheet
 
 /* ---------- escritorio ---------- */
 @media (min-width:900px){
-body{padding:0 0 40px var(--sw)}
-#top{left:var(--sw);height:68px;padding:0 32px;font-size:1.55rem;border-bottom:0;background:var(--paper-t)}
+body{padding:0 0 40px}
+#top{left:0;height:68px;padding:0 max(32px,calc((100% - 1040px)/2 + 32px));font-size:1.55rem;border-bottom:0;background:var(--paper-t)}
 #app{max-width:1040px;padding:88px 32px 0}
 #app[data-p=hoy],#app[data-p=mas]{columns:2;column-gap:18px}
 #app[data-p=hoy] .card,#app[data-p=mas] .mod{break-inside:avoid}#app[data-p=hoy] .hero{column-span:all}
@@ -174,11 +174,11 @@ body{padding:0 0 40px var(--sw)}
 #fab{order:-1;width:100%;height:auto;margin:0 0 14px;border-radius:13px;font-size:1rem;padding:0 12px;min-height:48px;box-shadow:0 4px 12px rgba(28,53,86,.3);border:0;display:flex;gap:8px;justify-content:center;align-items:center;font-weight:600}
 #nav .marca{order:-2}.fl{display:inline}#fab kbd{font:.76rem var(--sans);opacity:.75;border:1px solid currentColor;border-radius:5px;padding:0 6px}
 #sheet,#nov{align-items:center}.hoja{max-width:560px;border-radius:26px;padding:26px 24px}.hoja::before{display:none}
-#upd,#resg{left:var(--sw);top:68px}#upd:not([hidden])~#resg{top:116px}#aviso{bottom:28px;left:calc(50% + 126px)}
-#inst{left:calc(var(--sw) + 16px);right:auto;max-width:560px;bottom:28px}
+#upd,#resg{left:0;top:68px}#upd:not([hidden])~#resg{top:116px}#aviso{bottom:28px}
+#inst{left:16px;right:auto;max-width:560px;bottom:28px}
 .tablero{overflow:visible}.col{flex:1 1 0;min-width:0}
 }
-@media (min-width:1500px){#app{max-width:1200px}#app[data-p=hoy]{columns:3}}
+@media (min-width:1500px){#top{padding:0 max(32px,calc((100% - 1200px)/2 + 32px))}#app{max-width:1200px}#app[data-p=hoy]{columns:3}}
 /* pantalla de entrada */
 #splash{position:fixed;inset:0;z-index:9999;background:#1c3556;color:#f1f5ef;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .5s ease,visibility .5s}
 #splash.fuera{opacity:0;visibility:hidden}
@@ -220,13 +220,14 @@ body{padding:0 0 40px var(--sw)}
 .sp-bar{width:128px;height:3px;border-radius:3px;background:#f1f5ef26;overflow:hidden;margin-top:30px;opacity:0;animation:spIn .4s 1s forwards}
 .sp-bar i{display:block;height:100%;width:0;background:#8fdcb4;border-radius:3px;animation:spBar 1.2s 1.1s cubic-bezier(.4,0,.2,1) forwards}
 .sp-v{position:absolute;left:0;right:0;bottom:max(30px,env(safe-area-inset-bottom));font:500 .78rem var(--sans);letter-spacing:.08em;color:#f1f5ef99;opacity:0;animation:spUp .7s 1.3s forwards}
+.sp-by{position:absolute;left:0;right:0;bottom:calc(max(30px,env(safe-area-inset-bottom)) + 1.6rem);text-align:center;font:600 .8rem var(--sans);letter-spacing:.1em;color:#f1f5efcc;opacity:0;animation:spUp .7s 1.2s forwards}
 @keyframes spDraw{to{stroke-dashoffset:0}}@keyframes spIn{to{opacity:1}}@keyframes spPop{to{transform:scale(1)}}@keyframes spUp{to{opacity:1;transform:none}}@keyframes spBar{to{width:100%}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 #upd{position:fixed;top:calc(var(--hh) + env(safe-area-inset-top));left:0;right:0;z-index:6;background:var(--warn-bg);color:var(--warn);padding:8px 16px;display:flex;gap:10px;align-items:center;font-size:.9rem}#upd[hidden]{display:none}#upd span{flex:1}#upd button{min-height:36px;background:transparent;color:inherit;border-color:currentColor}#err{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:9;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:.9rem}#err[hidden]{display:none}#err span{flex:1}#err button{min-height:36px;background:transparent;color:inherit;border-color:currentColor}.fila{flex-wrap:wrap}.fila>.tx{flex:1 1 170px}
 #panel{position:fixed;inset:0;z-index:10;background:rgba(10,20,30,.55);display:flex;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 #panel[hidden]{display:none}#panel>.card{width:100%;max-width:440px;margin:auto}
 </style></head>
-<body><div id="splash" role="img" aria-label="Gestión del gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n">Gestión del gimnasio</div><div class="sp-t">Socios, cuotas y rutinas</div><div class="sp-bar"><i></i></div><div class="sp-v" id="spV"></div></div>
+<body><div id="splash" role="img" aria-label="Gestión del gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n">Gestión del gimnasio</div><div class="sp-t">Socios, cuotas y rutinas</div><div class="sp-bar"><i></i></div><div class="sp-by">Personal Proyect By Diosito</div><div class="sp-v" id="spV"></div></div>
 <script>/* si version.js no llega (señal mala), la pantalla de entrada avisa en vez de quedarse esperando */
 setTimeout(function(){if(window.APP_VERSION)return;var s=document.getElementById("splash"),t=s&&s.querySelector(".sp-t");if(!t)return;t.textContent="Está tardando más de lo normal. Tocá la pantalla para reintentar.";t.style.opacity="1";s.onclick=function(){location.reload()}},7000);
 </script>
@@ -359,7 +360,7 @@ function vSocios(){return `<section class="card"><button class="pri" data-a="nue
   <input id="q" type="search" placeholder="Buscar socio…" aria-label="Buscar socio">`+activos().sort(ord).map(s=>`<section class="card" data-q="${esc(norm(s.n))}">${fila(s,cobB(s)+verB(s))}</section>`).join("")+bajas()}
 const vNuevo=()=>`<section class="card"><h3>Nuevo socio</h3><form data-f="alta"><input name="n" placeholder="Nombre y apellido" required aria-label="Nombre"><input name="tel" placeholder="WhatsApp con código de área, sin 0 ni 15" inputmode="tel" aria-label="Teléfono"><select name="plan" aria-label="Plan">${opts()}</select><label class="lt">Vence el (si ya pagó; si no, dejalo vacío)</label><input name="ven" type="date" aria-label="Vencimiento"><div class="fila-b"><button class="pri chico">Agregar socio</button><button type="button" data-a="cobcancel">Cancelar</button></div></form></section>`;
 function vAsis(){const f=ymd(),hoy=D.asis.filter(x=>x.f===f),por=id=>hoy.find(x=>x.s===id);
- return `<input id="q" type="search" placeholder="Buscar socio para marcar entrada…" aria-label="Buscar socio"><section class="card"><h3>Entradas de hoy <small>${hoy.length}</small></h3>${activos().map(s=>{const x=por(s.id);return `<div data-q="${esc(norm(s.n))}">${fila(s,verB(s)+(x?`<small>${x.h}</small><button class="x" data-a="quitaasis" data-id="${s.id}" aria-label="Quitar entrada de hoy">Quitar</button>`:`<button class="chip on" data-a="entro" data-id="${s.id}">Entró</button>`))}</div>`}).join("")||`<p class="vacio">Sin socios cargados.</p>`}</section>`}
+ return `<input id="q" type="search" placeholder="Buscar socio para marcar entrada…" aria-label="Buscar socio"><section class="card"><h3>Entradas de hoy <small>${hoy.length}</small></h3>${activos().sort(alfa).map(s=>{const x=por(s.id);return `<div data-q="${esc(norm(s.n))}">${fila(s,verB(s)+(x?`<small>${x.h}</small><button class="x" data-a="quitaasis" data-id="${s.id}" aria-label="Quitar entrada de hoy">Quitar</button>`:`<button class="chip on" data-a="entro" data-id="${s.id}">Entró</button>`))}</div>`}).join("")||`<p class="vacio">Sin socios cargados.</p>`}</section>`}
 function vCuotas(){const f=ymd(),m=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);m.push(ymd(d).slice(0,7))}
  const nom=id=>(D.socios.find(s=>s.id===id)||{n:"(socio borrado)"}).n;
  return `<section class="card"><h3>Ingresos por mes</h3><table class="gtab"><tr><th>Mes</th><th>Cobrado</th></tr>${m.map(k=>`<tr><td>${k.slice(5)}/${k.slice(0,4)}</td><td>${$(mesDe(k+"-01"))}</td></tr>`).join("")}</table></section>
@@ -389,7 +390,7 @@ const AYUDA=[
 const vAyuda=()=>`<section class="card"><h3>Ayuda</h3><p class="ayuda">Tocá un tema para ver cómo se hace.</p></section>`+AYUDA.map(([ti,ps])=>`<details class="card"><summary><b>${ti}</b></summary>${ps.map(x=>`<p class="ayuda">${x}</p>`).join("")}</details>`).join("");
 function render(){if(busqTab!==tab){busqTab=tab;busq="";edR=false}document.querySelector("#top .tt").textContent=gn();document.getElementById("ayudaB").classList.toggle("on",tab==="ayuda"&&!sel);document.title=gn();const v=sel&&S(sel)?vSocio(S(sel)):{hoy:vHoy,socios:vSocios,asis:vAsis,cuotas:vCuotas,planes:vPlanes,ayuda:vAyuda}[tab]();
  app.innerHTML=(sel?"":`<div class="chips">${TABS.map(t=>`<button class="chip${t[0]===tab?" on":""}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>`)+v;
-  pintarPanel();
+  pintarPanel();histSync();
  const q=document.getElementById("q");if(q){const f=()=>{busq=q.value;const k=norm(busq);app.querySelectorAll("[data-q]").forEach(n=>n.hidden=!!k&&!n.dataset.q.includes(k))};q.value=busq;q.oninput=f;f()}bibInit()}
 let busq="",busqTab="";
 /* Cobrar y Editar se abren en un panel encima de la lista, así no se pierde el lugar. */
@@ -652,8 +653,16 @@ function vSesion(s,A){return `<button class="link" data-a="volver">Volver</butto
  return `<section class="card"><div class="fila"><div class="tx"><span>${esc(e.n)}</span><small>${ex?(Math.round(ex.s)||3)+" × "+rg(ex).join("–"):""}${p?" · "+esc(p.hint):""}</small></div></div>`+e.s.map((x,si)=>`<div class="serie"><span>${si+1}</span><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="${x.k||""}" data-c="k" data-e="${ei}" data-s="${si}" aria-label="Kilos de la serie ${si+1}"> × <input type="number" inputmode="numeric" min="0" placeholder="reps" value="${x.r||""}" data-c="r" data-e="${ei}" data-s="${si}" aria-label="Repeticiones de la serie ${si+1}"><button class="chk${x.ok?" on":""}" data-a="ok" data-e="${ei}" data-s="${si}" aria-label="Serie hecha">${x.ok?"✓":""}</button></div>`).join("")+`<div class="fila-b"><button class="chip" data-a="mas" data-e="${ei}">Agregar serie</button>${e.s.length>1?`<button class="chip" data-a="menos" data-e="${ei}">Quitar serie</button>`:""}</div></section>`}).join("")+`<section class="card"><button class="pri" data-a="terminar">Terminar sesión</button><button class="x" data-a="descartar">Descartar</button></section>`}
 function vSocio(s){const A=abierta(s);return A?vSesion(s,A):vSocio0(s)}
 const gn=()=>D.nom||"Mi gimnasio";
-const rank=s=>({bad:0,warn:1,ok:2}[est(s).c]),ord=(x,y)=>rank(x)-rank(y)||x.n.localeCompare(y.n);
-const telWA=s=>{let t=String(s.tel||"").replace(/\D/g,"").replace(/^0+/,"");if(!t)return"";if(!t.startsWith("54"))t="549"+t;return t};
+const rank=s=>({bad:0,warn:1,ok:2}[est(s).c]),alfa=(x,y)=>x.n.localeCompare(y.n,"es",{sensitivity:"base",numeric:true}),ord=(x,y)=>rank(x)-rank(y)||alfa(x,y);
+/* Teléfono argentino: se limpia (sin 0, sin 15, sin +54) y queda en 10 dígitos: código de área + número. Si no se puede, devuelve null. */
+const normTel=r=>{let d=String(r==null?"":r).replace(/\D/g,"");if(!d)return"";
+ if(d.startsWith("549")&&d.length>10)d=d.slice(3);else if(d.startsWith("54")&&d.length>10)d=d.slice(2);
+ d=d.replace(/^0+/,"");
+ if(d.length===11&&d[0]==="9")d=d.slice(1);
+ if(d.length===12){for(const k of[2,3,4]){if(d.slice(k,k+2)==="15"&&(k===2?d.startsWith("11"):/^[23]/.test(d))){d=d.slice(0,k)+d.slice(k+2);break}}}
+ return d.length===10&&/^(11|[23]\d)/.test(d)?d:null};
+const TEL_MSG="El WhatsApp no parece válido. Cargalo con el código de área y sin 0 ni 15. Por ejemplo: 11 2233-4455.";
+const telWA=s=>{const t=normTel(s.tel);return t?"549"+t:""};
 const wa=s=>{const t=telWA(s);if(!t)return"";
  const msg="Hola "+s.n.split(" ")[0]+", te escribimos de "+gn()+": tu cuota "+(s.ven?(dias(s.ven)<0?"venció el ":"vence el ")+s.ven.slice(8)+"/"+s.ven.slice(5,7):"está pendiente")+". ¡Te esperamos!";
  return `<a class="btn" href="https://wa.me/${t}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Avisar a ${esc(s.n)} por WhatsApp">WhatsApp</a>`};
@@ -664,6 +673,19 @@ const avisoNov=()=>{const v=self.APP_VERSION;if(!v)return"";let vista="";try{vis
  return vista===v?"":`<section class="card"><h3>Novedades de la versión ${esc(v)}</h3><p>${esc(self.APP_NOVEDADES||"")}</p><button data-a="nov">Entendido</button></section>`};
 const FORMAS=["Efectivo","Transferencia","Débito","Crédito","Otro"],fdm=f=>f.slice(8)+"/"+f.slice(5,7),okF=f=>/^\d{4}-\d{2}-\d{2}$/.test(f);
 let cob="",ed="",nuevo=false,edR=false;
+/* Socios con el mismo nombre: se avisa antes de guardar (puede haber dos personas con el mismo nombre, así que se puede seguir igual) */
+const claveN=n=>norm(n).replace(/\s+/g," ").trim();
+const nombreRepetido=(n,idx)=>D.socios.find(x=>x.id!==idx&&claveN(x.n)===claveN(n));
+const msgRepetido=(n,idx)=>{const o=nombreRepetido(n,idx);return o.baja?"«"+o.n+"» ya estuvo cargado y está de baja. Si es la misma persona, cancelá y reactivala desde la lista de bajas en Socios. ¿Cargarlo como socio nuevo igual?":"Ya hay un socio que se llama «"+o.n+"». ¿Querés cargar otro con el mismo nombre?"};
+/* Botón atrás: cada pantalla que se abre encima (ficha, Cobrar/Editar/Nuevo) suma un paso al historial, así «atrás» la cierra en vez de sacar de la app */
+let hLv=0,hIgn=0;
+const hNivel=()=>(sel&&S(sel)?1:0)+((nuevo||(cob&&S(cob))||(ed&&S(ed)))?1:0);
+function histSync(){const n=hNivel();if(n>hLv){while(hLv<n){hLv++;try{history.pushState({gl:hLv},"")}catch(e){hLv=n}}}else if(n<hLv){const d=hLv-n;hLv=n;hIgn++;try{history.go(-d)}catch(e){hIgn--}}}
+try{history.replaceState({gl:0},"")}catch(e){}
+addEventListener("popstate",e=>{if(hIgn){hIgn--;return}
+ const t=(e.state&&e.state.gl)||0;hLv=t;
+ while(hNivel()>t){if(nuevo||(cob&&S(cob))||(ed&&S(ed))){nuevo=false;cob="";ed=""}else{sel="";musSel="";edR=false}}
+ render()});
 const vCobro=s=>{const p=plan(s.plan);return `<section class="card"><h3>Cobrar a ${esc(s.n)}</h3><form data-f="cobro"><label class="lt">Monto ($)</label><input name="m" type="number" min="1" step="any" inputmode="decimal" required value="${p.p||""}"><label class="lt">Fecha del pago</label><input name="f" type="date" required value="${ymd()}" max="${ymd()}"><label class="lt">Forma de pago</label><select name="fp">${FORMAS.map(x=>`<option${x===(D.fp||"Efectivo")?" selected":""}>${x}</option>`).join("")}</select><small>Plan ${esc(p.n)}: suma ${p.d} días${s.ven?". Hoy vence el "+fdm(s.ven):""}</small><div class="fila-b"><button class="pri chico">Registrar cobro</button><button type="button" data-a="cobcancel">Cancelar</button></div></form></section>`};
 const vEditar=s=>`<section class="card"><h3>Editar socio</h3><form data-f="editar"><label class="lt">Plan</label><select name="plan">${opts(s.plan)}</select><label class="lt">Nombre y apellido</label><input name="n" required maxlength="60" value="${esc(s.n)}"><label class="lt">WhatsApp (con código de área, sin 0 ni 15)</label><input name="tel" inputmode="tel" maxlength="30" value="${esc(s.tel||"")}"><label class="lt">Vence el (dejalo vacío si todavía no pagó)</label><input name="ven" type="date" value="${esc(s.ven||"")}"><div class="fila-b"><button class="pri chico">Guardar</button><button type="button" data-a="cobcancel">Cancelar</button></div></form><button type="button" class="x" data-a="baja" data-id="${s.id}">Dar de baja</button></section>`;
 const bajas=()=>{const b=D.socios.filter(s=>s.baja);return b.length?`<details class="card"><summary>Dados de baja (${b.length})</summary>${b.map(s=>`<div class="fila"><div class="tx"><span>${esc(s.n)}</span><small>baja el ${fdm(s.baja)}</small></div><button data-a="reactivar" data-id="${s.id}">Reactivar</button></div>`).join("")}</details>`:""};
@@ -808,10 +830,10 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
  if(a==="cobro"&&S(cob)){const q=S(cob),p=plan(q.plan),m=parseFloat(String(v("m")).replace(",",".")),fe=v("f");
   if(!(m>0)||!okF(fe)||fe>ymd())return alert("Revisá el monto y la fecha del pago.");
   const pv=q.ven||"",fp=FORMAS.includes(v("fp"))?v("fp"):"Otro";q.ven=sumar(q.ven&&q.ven>fe?q.ven:fe,p.d);D.pagos.unshift({id:uid(),s:q.id,f:fe,m,n:p.n,pv,fp});D.fp=fp;cob="";save()}
- else if(a==="editar"&&S(ed)){const q=S(ed);if(v("n")){q.n=v("n").slice(0,60);q.plan=v("plan");q.tel=v("tel").slice(0,30);q.ven=okF(v("ven"))?v("ven"):"";ed="";save()}}
+ else if(a==="editar"&&S(ed)){const q=S(ed);if(v("n")){const tl=normTel(v("tel"));if(tl===null)return alert(TEL_MSG);if(nombreRepetido(v("n"),q.id)&&!confirm(msgRepetido(v("n"),q.id)))return;q.n=v("n").slice(0,60);q.plan=v("plan");q.tel=tl;q.ven=okF(v("ven"))?v("ven"):"";ed="";save()}}
  else if(a==="nej"&&v("n")&&S(sel)){const d=rutS(S(sel)).find(x=>x.id===fm.dataset.d);if(d){const ne={id:uid(),n:v("n").slice(0,60)},s=+v("s"),a=+v("a"),b=+v("b");if(s>0)ne.s=Math.min(10,Math.round(s));if(a>0){ne.a=Math.min(50,Math.round(a));ne.b=b>0?Math.max(ne.a,Math.min(50,Math.round(b))):ne.a}else if(b>0)ne.b=Math.min(50,Math.round(b));d.ej.push(ne);save()}}
  else if(a==="ndia"&&v("n")&&S(sel)){rutS(S(sel)).push({id:uid(),n:v("n").slice(0,40),ej:[]});save()}
- else if(a==="alta"&&v("n")){D.socios.push({id:uid(),n:v("n").slice(0,60),tel:v("tel").slice(0,30),plan:v("plan"),alta:ymd(),ven:okF(v("ven"))?v("ven"):"",baja:""});nuevo=false;save()}
+ else if(a==="alta"&&v("n")){const tl=normTel(v("tel"));if(tl===null)return alert(TEL_MSG);if(nombreRepetido(v("n"))&&!confirm(msgRepetido(v("n"))))return;D.socios.push({id:uid(),n:v("n").slice(0,60),tel:tl,plan:v("plan"),alta:ymd(),ven:okF(v("ven"))?v("ven"):"",baja:""});nuevo=false;save()}
  else if(a==="nplan"&&v("n")){D.planes.push({id:uid(),n:v("n").slice(0,40),p:0,d:30});save()}
  render()}});
 
