@@ -210,6 +210,8 @@ body{padding:0 0 40px}
 }
 
 .bd{font-size:.76rem;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}.hero .pie{opacity:.88;font-size:.86rem;margin:10px 0 0}.fila-b select{flex:1;min-width:140px;margin:0}.gtab td,.gtab th{padding:8px 4px}/* pantalla de entrada (splash) */
+.credito{text-align:center;font-size:.78rem;opacity:.6;margin:18px 0 calc(84px + env(safe-area-inset-bottom))}@media (min-width:900px){.credito{margin:18px 0 0;padding-left:var(--sw)}}
+@media print{.credito{display:none}}
 #splash{position:fixed;inset:0;z-index:9999;background:#1c3556;color:#f1f5ef;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .5s ease,visibility .5s}
 #splash.fuera{opacity:0;visibility:hidden}
 #splash svg{width:220px;height:220px;overflow:visible}
@@ -227,7 +229,7 @@ body{padding:0 0 40px}
 #panel{position:fixed;inset:0;z-index:10;background:rgba(10,20,30,.55);display:flex;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 #panel[hidden]{display:none}#panel>.card{width:100%;max-width:440px;margin:auto}
 </style></head>
-<body><div id="splash" role="img" aria-label="Gestión del gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n">Gestión del gimnasio</div><div class="sp-t">Socios, cuotas y rutinas</div><div class="sp-bar"><i></i></div><div class="sp-by">Personal Proyect By Diosito</div><div class="sp-v" id="spV"></div></div>
+<body><div id="splash" role="img" aria-label="Gestión del gimnasio"><svg viewBox="40 150 432 212" aria-hidden="true"><line class="sp-b" pathLength="1" x1="130" y1="256" x2="382" y2="256"/><rect class="sp-p" x="70" y="206" width="26" height="100" rx="8" style="animation-delay:0.3s"/><rect class="sp-p" x="100" y="180" width="30" height="152" rx="10" style="animation-delay:0.4s"/><rect class="sp-p" x="412" y="206" width="26" height="100" rx="8" style="animation-delay:0.5s"/><rect class="sp-p" x="382" y="180" width="30" height="152" rx="10" style="animation-delay:0.6s"/></svg><div class="sp-n">Gestión del gimnasio</div><div class="sp-t">Socios, cuotas y rutinas</div><div class="sp-bar"><i></i></div><div class="sp-by">Personal Project By Diosito</div><div class="sp-v" id="spV"></div></div>
 <script>/* si version.js no llega (señal mala), la pantalla de entrada avisa en vez de quedarse esperando */
 setTimeout(function(){if(window.APP_VERSION)return;var s=document.getElementById("splash"),t=s&&s.querySelector(".sp-t");if(!t)return;t.textContent="Está tardando más de lo normal. Tocá la pantalla para reintentar.";t.style.opacity="1";s.onclick=function(){location.reload()}},7000);
 </script>
@@ -236,6 +238,7 @@ setTimeout(function(){if(window.APP_VERSION)return;var s=document.getElementById
 <div id="inst" hidden role="region" aria-label="Instalar la app"><span id="instTxt">Instalala como app y la tenés a mano, también sin conexión.</span><button type="button" id="instBtn">Instalar</button><button type="button" id="instX" class="x" aria-label="Cerrar">×</button></div>
 <div id="err" hidden role="alert"><span></span><button id="errB">Descargar copia</button></div>
 <main id="app"><p class="vacio">Cargando…</p></main>
+<p class="credito">Created by Diosito</p>
 <script src="version.js"></script>
 <script>/* pantalla de entrada: una vez por apertura de la app, se cierra sola o al tocarla */
 (function(){
@@ -376,11 +379,12 @@ const AYUDA=[
  ["Cobrar una cuota",["Tocá Cobrar al lado del socio. Revisá el monto, la fecha del pago y la forma de pago, y tocá Registrar cobro. El vencimiento se corre solo, según los días del plan.","Si te equivocaste, andá a Cuotas y tocá Anular en el último pago de ese socio."]],
  ["Avisar por WhatsApp",["En Hoy ves los socios que tienen la cuota vencida o que vencen en los próximos 7 días. Tocá WhatsApp y se abre un mensaje ya escrito, solo tenés que enviarlo.","El botón aparece si el socio tiene el teléfono cargado."]],
  ["Marcar la asistencia",["En Asistencia buscá al socio y tocá Entró cuando llega. Si lo marcaste por error, tocá Quitar.","La lista sale en orden alfabético.","Cuando un socio termina un entrenamiento, su entrada de ese día se marca sola. Y si lo confirma desde su link, también."]],
- ["Armar la rutina de un socio",["En Socios tocá Rutina al lado del socio. Si todavía no tiene, elegí una plantilla según cuántos días por semana va a entrenar.","También podés armar una propia: tocá Editar rutina, creá un día con Agregar día y sumá ejercicios desde la biblioteca o escribiendo el nombre.","En Editar rutina, en cada ejercicio podés cambiar las series, las repeticiones y cuántos kilos sumar cuando el socio llega al tope de repeticiones."]],
+ ["Armar la rutina de un socio",["En Socios tocá Rutina al lado del socio. Si todavía no tiene, elegí una plantilla según cuántos días por semana va a entrenar.","También podés armar una propia: tocá Editar rutina, creá un día con Agregar día y sumá ejercicios desde la biblioteca o escribiendo el nombre.","En Editar rutina, en cada ejercicio podés cambiar las series, las repeticiones y cuántos kilos sumar cuando el socio llega al tope de repeticiones.","Si querés que el socio vea en su link solo lo que le toca cada día, en Editar rutina marcá, debajo del nombre de cada día, en qué días de la semana lo hace (por ejemplo Lun y Jue para Torso). Podés marcar más de uno."]],
  ["Anotar un entrenamiento",["En la ficha del socio elegí el día en Rutina de hoy y tocá Empezar. Anotá los kilos y las repeticiones de cada serie y tocá el tilde cuando la termine. Al final, tocá Terminar sesión.","La próxima vez la app te sugiere cuántos kilos usar, según lo que hizo la última vez."]],
  ["El mapa de recuperación",["En la ficha del socio, el mapa del cuerpo muestra en amarillo los músculos que todavía se están recuperando y en verde los que están listos para entrenar.","Tocá un músculo para ver cuántas horas faltan. El contorno oscuro marca lo que trabaja el día elegido.","Se va pintando solo con lo que el socio anota en la app y con lo que confirma desde su link."]],
  ["Darle su link al socio",["En la ficha del socio, en Acceso al portal, tocá Crear o ver el link y mandáselo por WhatsApp. Necesitás internet.","Desde ahí ve su rutina en el celular, sin instalar nada. Cuando cambiás la rutina, se actualiza sola en su link.","Si el link se filtra o querés cambiarlo, tocá Link nuevo: el anterior deja de funcionar. Con Cortar acceso, el socio deja de ver su rutina."]],
- ["Cuando el socio confirma su entrenamiento",["En su link, el socio tilda los ejercicios que hizo y toca Confirmar que lo hice. Ahí también ve cuántos días entrenó en la semana y su mapa del cuerpo.","Cuando abrís la app con internet, ese entrenamiento aparece en su historial, se marca su entrada del día y el mapa de la ficha se pinta con los músculos que trabajó.","Si se equivocó, tiene 10 minutos para tocar Me equivoqué, deshacer. Si ya pasó ese tiempo, borralo vos: en la ficha, en Últimos entrenamientos, tocá Borrar."]],
+ ["Qué ve el socio en su link",["Al abrirlo, lo recibe una pantalla de bienvenida con su nombre y un saludo según la hora: Buen día, Buenas tardes o Buenas noches.","Después ve lo que le toca hoy. Si no le toca nada, le avisa que es día de descanso. Con Ver toda la rutina puede abrir los demás días.","Si no marcaste los días de la semana en su rutina, ve todos los días juntos.","También ve cuántos días entrenó esta semana y su mapa del cuerpo."]],
+ ["Cuando el socio confirma su entrenamiento",["En su link, el socio tilda los ejercicios que hizo y toca Confirmar que lo hice. Ahí también ve cuántos días entrenó en la semana y su mapa del cuerpo.","Cuando abrís la app con internet, ese entrenamiento aparece en su historial, se marca su entrada del día y el mapa de la ficha se pinta con los músculos que trabajó.","Si se equivocó, tiene 10 minutos para tocar Me equivoqué, deshacer. Si ya pasó ese tiempo, borralo vos: en la ficha, en Últimos entrenamientos, tocá Borrar. Con eso también desaparece de su link. Si en ese momento no tenés internet, se avisa solo cuando vuelva la señal."]],
  ["Mandarle la rutina al socio",["En la ficha del socio, en Enviar rutina al socio, elegí toda la rutina o un solo día.","Con WhatsApp se arma un mensaje con los ejercicios. Con Imprimir / PDF se abre una hoja con una columna para anotar el peso; ahí elegí Guardar como PDF si querés el archivo.","Si la hoja no se abre, permití las ventanas emergentes del navegador para esta página."]],
  ["Planes y precios",["En Ajustes podés cambiar el precio y los días de cada plan, agregar planes nuevos o borrar los que no uses.","Un plan no se puede borrar si todavía tiene socios. Primero cambialos de plan."]],
  ["Dar de baja a un socio",["En Socios tocá Rutina al lado del socio, después Editar y, abajo, Dar de baja. Sus pagos quedan guardados.","Si vuelve, lo encontrás en Dados de baja, más abajo en la misma pantalla, y lo reactivás con un toque."]],
@@ -629,7 +633,7 @@ function vSocio0(s){const R=rutS(s),n=sig(s),d=R.find(x=>x.id===dsel)||n,r=recup
  ${entCard(s)}<section class="card"><h3>Rutina de hoy</h3>${R.length?`<div class="chips">${R.map(x=>`<button class="chip${d&&x.id===d.id?" on":""}" data-a="dia" data-d="${x.id}">${esc(x.n)}</button>`).join("")}</div>
  ${d&&d.ej.length?`<p class="ayuda">${d.ej.map(e=>esc(e.n)).join(" · ")}</p>${mal.length?`<p class="ayuda">Estos músculos todavía se están recuperando: ${mal.map(x=>esc(x.n.toLowerCase())+" ("+x.falta+" h)").join(", ")}. Conviene elegir otro día.</p>`:`<p class="ayuda">Los músculos de este día están recuperados.</p>`}<button class="pri" data-a="empezar" data-d="${d.id}">Empezar ${esc(d.n)}</button>`:`<p class="vacio">Este día no tiene ejercicios.</p>`}`:`<p class="ayuda">Este socio todavía no tiene rutina. Elegí una plantilla según cuántos días por semana va a entrenar, o tocá «Editar rutina» para armar una personalizada:</p>${plBtns()}`}</section>
  <section class="card"><button data-a="edrut" aria-expanded="${edR}">${edR?"Listo, cerrar edición":"Editar rutina"}</button></section>
-  ${edR?`${R.map(x=>`<section class="card"><div class="fila"><div class="tx"><span><b>${esc(x.n)}</b></span></div><button data-a="rdia" data-d="${x.id}" aria-label="Renombrar día">Renombrar</button><button data-a="mdia" data-d="${x.id}" data-m="-1" aria-label="Subir día">Subir</button><button data-a="mdia" data-d="${x.id}" data-m="1" aria-label="Bajar día">Bajar</button><button class="x" data-a="ddia" data-d="${x.id}" aria-label="Borrar día">Borrar</button></div>${x.ej.map(e=>`<div class="fila"><div class="tx"><span>${esc(e.n)}</span><small>${esc(descEj(e.n))}</small></div><button class="x" data-a="dej" data-d="${x.id}" data-e="${e.id}" aria-label="Borrar ejercicio">Borrar</button></div><div class="fila-b">${[["s","Series"],["a","Reps mín"],["b","Reps máx"],["i","Sumar (kg)"]].map(([k,l])=>`<label class="tx"><small>${l}</small><input type="number" min="0" step="0.5" value="${k==="i"?inc(e):k==="s"?(Math.round(e.s)||3):rg(e)[k==="a"?0:1]}" data-c="exp" data-k="${k}" data-d="${x.id}" data-e="${e.id}"></label>`).join("")}</div>`).join("")}<form data-f="nej" data-d="${x.id}"><div class="fila-b"><input name="n" list="ejs" placeholder="Nuevo ejercicio (escribí o elegí)" required><button>Agregar</button></div><div class="fila-b"><input name="s" type="number" min="1" max="10" placeholder="Series"><input name="a" type="number" min="1" max="50" placeholder="Reps mín"><input name="b" type="number" min="1" max="50" placeholder="Reps máx"></div></form></section>`).join("")}
+  ${edR?`${R.map(x=>`<section class="card"><div class="fila"><div class="tx"><span><b>${esc(x.n)}</b></span></div><button data-a="rdia" data-d="${x.id}" aria-label="Renombrar día">Renombrar</button><button data-a="mdia" data-d="${x.id}" data-m="-1" aria-label="Subir día">Subir</button><button data-a="mdia" data-d="${x.id}" data-m="1" aria-label="Bajar día">Bajar</button><button class="x" data-a="ddia" data-d="${x.id}" aria-label="Borrar día">Borrar</button></div><div class="chips" role="group" aria-label="Qué días de la semana toca ${esc(x.n)}">${[[1,"Lun"],[2,"Mar"],[3,"Mié"],[4,"Jue"],[5,"Vie"],[6,"Sáb"],[0,"Dom"]].map(([w,l])=>`<button type="button" class="chip${(x.sem||[]).includes(w)?" on":""}" data-a="sem" data-d="${x.id}" data-w="${w}" aria-pressed="${(x.sem||[]).includes(w)}">${l}</button>`).join("")}</div>${x.ej.map(e=>`<div class="fila"><div class="tx"><span>${esc(e.n)}</span><small>${esc(descEj(e.n))}</small></div><button class="x" data-a="dej" data-d="${x.id}" data-e="${e.id}" aria-label="Borrar ejercicio">Borrar</button></div><div class="fila-b">${[["s","Series"],["a","Reps mín"],["b","Reps máx"],["i","Sumar (kg)"]].map(([k,l])=>`<label class="tx"><small>${l}</small><input type="number" min="0" step="0.5" value="${k==="i"?inc(e):k==="s"?(Math.round(e.s)||3):rg(e)[k==="a"?0:1]}" data-c="exp" data-k="${k}" data-d="${x.id}" data-e="${e.id}"></label>`).join("")}</div>`).join("")}<form data-f="nej" data-d="${x.id}"><div class="fila-b"><input name="n" list="ejs" placeholder="Nuevo ejercicio (escribí o elegí)" required><button>Agregar</button></div><div class="fila-b"><input name="s" type="number" min="1" max="10" placeholder="Series"><input name="a" type="number" min="1" max="50" placeholder="Reps mín"><input name="b" type="number" min="1" max="50" placeholder="Reps máx"></div></form></section>`).join("")}
  <section class="card"><form data-f="ndia"><div class="fila-b"><input name="n" placeholder="Nuevo día (ej: Torso A)" required><button>Agregar día</button></div></form></section><datalist id="ejs">${BIB.map(x=>`<option value="${esc(x.n)}" label="${esc(x.p)}">`).join("")}</datalist>${R.length?`<section class="card"><details><summary>Agregar días de una plantilla</summary>${plBtns()}</details></section>`:""}${vBib(R)}`:""}
 ${prog(s)}<section class="card"><h3>Últimos entrenamientos</h3>${sesS(s).slice(0,6).map(x=>`<div class="fila"><div class="tx"><span>${esc(x.dn)}</span><small>${hace(x.f)} · ${(x.m||[]).map(k=>MUS[k]?MUS[k][0]:"").join(", ")}</small></div></div>`).join("")||`<small>Todavía no entrenó.</small>`}</section>`}
 function chispa(vals) {
@@ -674,7 +678,7 @@ const wa=s=>{const t=telWA(s);if(!t)return"";
  const msg="Hola "+s.n.split(" ")[0]+", te escribimos de "+gn()+": tu cuota "+(s.ven?(dias(s.ven)<0?"venció el ":"vence el ")+s.ven.slice(8)+"/"+s.ven.slice(5,7):"está pendiente")+". ¡Te esperamos!";
  return `<a class="btn" href="https://wa.me/${t}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Avisar a ${esc(s.n)} por WhatsApp">WhatsApp</a>`};
 const avisoBk=()=>{if(!D.socios.length)return"";const n=D.bk?-dias(D.bk):999;return n>=7?`<section class="card aviso-f"><h3>Copia de seguridad</h3><p>${D.bk?"Hace "+n+" días que no descargás una copia.":"Todavía no descargaste ninguna copia."} Tus datos están solo en este navegador: si se borran, se pierden.</p><button data-a="backup">Descargar copia ahora</button>${puedeCompartir()?`<button data-a="backupc">Compartir copia</button>`:""}</section>`:""};
-const verCard=()=>`<section class="card"><h3>Versión</h3><p>Versión ${esc(self.APP_VERSION||"?")}</p><p class="ayuda" id="ultUpd">La app busca sola las actualizaciones al abrirla.</p><button data-a="buscarUpd">Buscar actualización</button><details><summary>Qué cambió en cada versión</summary>${(self.APP_HISTORIAL||[]).map(x=>`<p><b>${esc(x[0])}</b><br><small>${esc(x[1])}</small></p>`).join("")}</details></section>`;
+const verCard=()=>`<section class="card"><h3>Versión</h3><p>Versión ${esc(self.APP_VERSION||"?")}</p><p class="ayuda">Created by Diosito</p><p class="ayuda" id="ultUpd">La app busca sola las actualizaciones al abrirla.</p><button data-a="buscarUpd">Buscar actualización</button><details><summary>Qué cambió en cada versión</summary>${(self.APP_HISTORIAL||[]).map(x=>`<p><b>${esc(x[0])}</b><br><small>${esc(x[1])}</small></p>`).join("")}</details></section>`;
 const avisoNov=()=>{const v=self.APP_VERSION;if(!v)return"";let vista="";try{vista=localStorage.getItem("gym_ver")||""}catch(e){}
  if(!vista){try{localStorage.setItem("gym_ver",v)}catch(e){}return""}
  return vista===v?"":`<section class="card"><h3>Novedades de la versión ${esc(v)}</h3><p>${esc(self.APP_NOVEDADES||"")}</p><button data-a="nov">Entendido</button></section>`};
@@ -730,7 +734,7 @@ section{margin:0 0 18px;break-inside:avoid}h3{font-size:15px;margin:0 0 6px;bord
 .n{font-size:12px;color:#555;margin-top:14px}.np{margin:0 0 16px;padding:10px 16px;font-size:15px}@media print{body{margin:0;padding:0;max-width:none}.np{display:none}@page{margin:14mm}}</style></head><body>
 <button class="np" onclick="print()">Imprimir / Guardar como PDF</button><h1>${esc(gn())}</h1><h2>Rutina de ${esc(s.n)}</h2><p class="f">${fe}</p>
 ${ds.map(d=>`<section><h3>${esc(d.n)}</h3><table><tr><th>Ejercicio</th><th>Series × reps</th><th>Peso (kg)</th></tr>${d.ej.map(e=>`<tr><td>${esc(e.n)}</td><td class="s">${esc(serTxt(e))||"—"}</td><td class="k"></td></tr>`).join("")}</table></section>`).join("")}
-<p class="n">Anotá el peso de cada ejercicio para ir subiendo de a poco.</p><script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body></html>`};
+<p class="n">Anotá el peso de cada ejercicio para ir subiendo de a poco.</p><p class="n">Created by Diosito</p><script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body></html>`};
 const imprimirRutina=s=>{const u=URL.createObjectURL(new Blob([htmlRutina(s)],{type:"text/html"})),w=window.open(u,"_blank");
  if(!w)alert("El navegador bloqueó la ventana de impresión. Permití ventanas emergentes para esta página y probá de nuevo.");setTimeout(()=>URL.revokeObjectURL(u),60000)};
 const envCard=s=>{const R=rutS(s).filter(d=>d.ej.length);if(!R.length)return"";
@@ -753,8 +757,21 @@ async function accLlamar(que,s){
  }catch(e){msg="No se pudo conectar. Revisá tu internet."}
  acc={id:s.id,msg};render()}
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h.toString(36)+"."+t.length};
-const accRutina=s=>({g:gn(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({id:d.id,n:d.n,ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),m:c?c.p:"",k:adivinar(e.n)}})})),mus:MUS});
+const accRutina=s=>({g:gn(),dias:(s.rut||[]).filter(d=>d.ej&&d.ej.length).map(d=>({id:d.id,n:d.n,w:(d.sem||[]).slice(),ej:d.ej.map(e=>{const c=BIB.find(x=>x.n===e.n);return{n:e.n,t:serTxt(e),m:c?c.p:"",k:adivinar(e.n)}})})),mus:MUS});
 /* Entrenamientos que las socias confirman desde su link: se suman a su historial y se reflejan en el mapa «Qué entrenar» */
+/* Borrados a mano: se avisa a la nube para que el link de la socia deje de mostrarlos como «Hecho». Si no hay internet, quedan en cola y se reintenta */
+const hxDelLeer=()=>{try{return JSON.parse(syGet("gym_hxdel")||"[]")}catch(e){return[]}};
+const hxDelCola=id=>{const L=hxDelLeer();if(!L.includes(id))L.push(id);sySet("gym_hxdel",JSON.stringify(L))};
+let hxDelOcup=false;
+async function hechosAnular(){
+ const L=hxDelLeer();
+ if(!L.length||hxDelOcup||!navigator.onLine||!syOn)return;
+ hxDelOcup=true;
+ try{
+  const r=await fetch("api/accesos/anular",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ids:L})});
+  if(r.ok)sySet("gym_hxdel",JSON.stringify(hxDelLeer().filter(id=>!L.includes(id))))
+ }catch(e){}
+ finally{hxDelOcup=false}}
 let hxOcup=false;
 async function hechosSync(){
  if(hxOcup||!navigator.onLine||!syOn)return;
@@ -815,6 +832,7 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
  else if(a==="plantilla"&&S(sel)){const q=S(sel);if(rutS(q).length&&!confirm("Este socio ya tiene rutina: los días de la plantilla se agregan al final. ¿Seguimos?"))return;if(cargarPlantilla(q,n.dataset.p))save()}
  else if(a==="bgrp"){bibG=n.dataset.g;bibAbierta=true}
  else if(a==="bsum"&&S(sel)){const q=S(sel),R=rutS(q),sd=document.getElementById("bdia"),d=R.find(x=>x.id===(sd?sd.value:bibD)),x=BIB[+n.dataset.i];if(d&&x){bibD=d.id;bibAbierta=true;d.ej.push({id:uid(),n:x.n,s:x.se,a:x.a,b:x.b});save()}}
+ else if(a==="sem"&&S(sel)){const d=rutS(S(sel)).find(x=>x.id===n.dataset.d),w=+n.dataset.w;if(d){const L=d.sem||[];d.sem=L.includes(w)?L.filter(x=>x!==w):[...L,w].sort((a,b)=>a-b);save()}}
  else if(a==="rdia"&&S(sel)){const d=rutS(S(sel)).find(x=>x.id===n.dataset.d),nn=d&&prompt("Nuevo nombre del día",d.n);if(d&&nn&&nn.trim()){d.n=nn.trim().slice(0,40);save()}}
  else if(a==="mdia"&&S(sel)){const R=rutS(S(sel)),i=R.findIndex(x=>x.id===n.dataset.d),j=i+(+n.dataset.m);if(i>=0&&j>=0&&j<R.length){[R[i],R[j]]=[R[j],R[i]];save()}}
  else if(a==="empezar"&&S(sel)){const q=S(sel),d=rutS(q).find(x=>x.id===n.dataset.d);if(d&&!abierta(q)){sesS(q).unshift({f:ymd(),d:d.id,dn:d.n,fin:0,m:[],ej:d.ej.map(ex=>({e:ex.id,n:ex.n,s:plan2(q,ex).sets.map(x=>({k:x.k,r:x.r,ok:0}))}))});save()}}
@@ -834,7 +852,7 @@ eventos(app,{a:(a,n)=>{const id=n.dataset.id,s=S(id);
   else if(a==="nuevo"){nuevo=true;cob="";ed=""}
   else if(a==="edrut"){edR=!edR}
  else if(a==="reactivar"&&s){s.baja="";save()}
- else if(a==="delses"&&S(sel)){const q=S(sel),x=sesS(q).find(y=>y.fin===+n.dataset.t);if(x&&confirm("¿Borrar este entrenamiento del historial? El mapa del cuerpo se actualiza.")){if(x.w)(q.hxno=q.hxno||[]).push(x.w);q.ses=sesS(q).filter(y=>y!==x);if(x.w)D.asis=D.asis.filter(a=>a.w!==x.w);save()}}
+ else if(a==="delses"&&S(sel)){const q=S(sel),x=sesS(q).find(y=>y.fin===+n.dataset.t);if(x&&confirm("¿Borrar este entrenamiento del historial? El mapa del cuerpo se actualiza.")){if(x.w){(q.hxno=q.hxno||[]).push(x.w);hxDelCola(x.w)}q.ses=sesS(q).filter(y=>y!==x);if(x.w)D.asis=D.asis.filter(a=>a.w!==x.w);save();hechosAnular()}}
  else if(a==="quitaasis"&&s){D.asis=D.asis.filter(x=>!(x.s===id&&x.f===ymd()));save()}
  else if(a==="entro"&&s&&!D.asis.some(x=>x.s===id&&x.f===ymd())){const d=new Date();D.asis.unshift({s:id,f:ymd(),h:pad(d.getHours())+":"+pad(d.getMinutes())});save()}
  else if(a==="baja"&&s&&confirm("¿Dar de baja a "+s.n+"? Sus pagos quedan registrados.")){s.baja=ymd();ed="";sel="";save()}
@@ -913,7 +931,7 @@ async function syncAhora(){
    else{syPint("pend","Sin sincronizar");return}
   }
   if(res==="conflicto"){syOcup=false;return syncAhora()}   // alguien subió justo antes: se vuelve a comparar
-  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado");accSync();hechosSync()}
+  if(res==="ok"){const s2=syGet("gym_sucio")==="1";syPint(s2?"pend":"ok",s2?"Pendiente":"Sincronizado");accSync();hechosAnular().then(hechosSync)}
   else syPint("off","Sin conexión")
  }catch(e){
   let ses=false;   // con internet y sin respuesta: puede ser que se venció la sesión de Cloudflare Access

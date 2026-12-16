@@ -1,9 +1,14 @@
 /* Acá es el único lugar donde se cambia la versión de la app.
    Para publicar una actualización: cambiá APP_VERSION, escribí qué cambió en APP_NOVEDADES y agregá una línea al principio de APP_HISTORIAL.
    Subí a GitHub el archivo version.js junto con los que hayas tocado (index.html, sw.js). Cuando la dueña abra la app, le va a aparecer el aviso "Hay una versión nueva" con el botón "Actualizar". */
-self.APP_VERSION = "1.12.2";
-self.APP_NOVEDADES = "Ahora los músculos se recuperan más rápido en el mapa: 48 horas para los grandes (pecho, espalda, cuádriceps, isquios y glúteos), 36 para hombros, bíceps y tríceps, y 24 para abdomen y gemelos. Antes eran hasta 72 horas.";
+self.APP_VERSION = "1.14.1";
+self.APP_NOVEDADES = "Actualicé la Ayuda: ahora explica cómo asignar los días de la semana a cada día de la rutina, qué ve el socio en su link (saludo, lo de hoy y día de descanso) y que al borrar un entrenamiento también desaparece de su link.";
 self.APP_HISTORIAL = [
+  ["1.14.1", "Actualicé la Ayuda: ahora explica cómo asignar los días de la semana a cada día de la rutina, qué ve el socio en su link (saludo, lo de hoy y día de descanso) y que al borrar un entrenamiento también desaparece de su link."],
+  ["1.14.0", "Ahora podés marcar qué días de la semana toca cada día de la rutina (Lun, Mar, Mié…) en Editar rutina. En su link, la socia ve solo el entrenamiento de hoy y puede abrir el resto con «Ver toda la rutina». Si no marcás nada, ve toda la rutina como antes."],
+  ["1.13.1", "En el link de la socia, la pantalla de entrada ahora la saluda por su nombre: «Hola, Ana» con «Buen día», «Buenas tardes» o «Buenas noches» según la hora."],
+  ["1.13.0", "Ahora el link de la socia tiene su propia pantalla de entrada, y en la app y en el link figura «Created by Diosito» (en Ajustes, al final de la pantalla y en la rutina impresa)."],
+  ["1.12.3", "Si borrás un entrenamiento del historial de una socia, ahora también desaparece de su link (antes seguía figurando como «Hecho»). Si no tenés internet en ese momento, se avisa solo cuando vuelva la conexión."],
   ["1.12.2", "Ahora los músculos se recuperan más rápido en el mapa: 48 horas para los grandes (pecho, espalda, cuádriceps, isquios y glúteos), 36 para hombros, bíceps y tríceps, y 24 para abdomen y gemelos. Antes eran hasta 72 horas."],
   ["1.12.1", "Actualicé la Ayuda: ahora explica cómo darle su link al socio, qué pasa cuando confirma un entrenamiento y cómo deshacerlo, cómo usar la app en varios aparatos, las copias de seguridad (ya no dice que los datos están solo en el navegador), instalar la app y el botón atrás del celular."],
   ["1.12.0", "En el link de la socia ahora se ve su mapa del cuerpo (en amarillo lo que se está recuperando, en verde lo que está listo) y cuántos días entrenó esta semana. Si confirma un entrenamiento por error, tiene 10 minutos para tocar «Me equivoqué, deshacer». En la ficha hay una lista de los últimos entrenamientos, con un botón para borrar cualquiera."],
