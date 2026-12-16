@@ -7,6 +7,9 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  "vars": {
+    "REQUIRE_ACCESS": "1"
+  },
   "d1_databases": [
     {
       "binding": "DB",
